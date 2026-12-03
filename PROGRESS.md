@@ -16,6 +16,8 @@ documents (sky, ground and fog, the glTF snowman placement, waves, sound).
   planning doc (see `docs/CONTRIBUTING.md`).
 - Team: Vincent (code) and Alan (docs, sound, design, clinical contact), each
   with Claude. Workflow: `CLAUDE.md` and `docs/CONTRIBUTING.md`.
+- 2026-12-03: Alan's Git setup tested (first branch and PR from Alan's
+  computer).
 
 ## Old steps 1 to 13: final status
 
