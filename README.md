@@ -2,7 +2,7 @@
 
 A small WebXR scene (A-Frame 1.7.0, no build step) of a snowman named Copito
 standing in a snowy field, built for Meta Quest 2 and desktop Chrome. Learning
-project — see `PROGRESS.md` for the full build log, what's done, and what's
+project, see `PROGRESS.md` for the full build log, what's done, and what's
 next.
 
 **Current status:** core gameplay is implemented: snowball throwing, hit
@@ -14,6 +14,14 @@ snow movement and impacts play as short effects, with occasional bird calls
 at random moments from round 6 onward, alternating between the player's left
 and right sides. Other planned steps are tracked in
 `PROGRESS.md`.
+
+## Team docs
+
+- `docs/GUIDELINES.md`: game rules for the Care and Play profiles.
+- `docs/CONTRIBUTING.md`: how we work together (branches, PRs, reviews).
+- `PROGRESS.md`: current status and next step.
+
+This is an exploratory distraction tool, not a validated medical treatment.
 
 ## Run it on desktop (Chrome)
 
