@@ -18,6 +18,8 @@ documents (sky, ground and fog, the glTF snowman placement, waves, sound).
   with Claude. Workflow: `CLAUDE.md` and `docs/CONTRIBUTING.md`.
 - 2026-12-03: Alan's Git setup tested (first branch and PR from Alan's
   computer).
+- 2026-12-17: Alan can change any file on his branches and open any PR;
+  only Vincent validates and merges into `main`.
 
 ## Old steps 1 to 13: final status
 
