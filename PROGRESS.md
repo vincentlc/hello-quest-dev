@@ -38,30 +38,30 @@ documents (sky, ground and fog, the glTF snowman placement, waves, sound).
 
 ## Hands-free walk: stages 1 to 8 (first Care version)
 
-These stages replace the order of steps 14 to 16. One small PR per stage,
-each from an up-to-date `main` with the previous stage merged; the game must
-work at the end of each. They land directly in Care (exception in
+These stages replace the order of steps 14 to 16. They are grouped in 5
+PRs, one per headset test, one commit per stage inside each PR. Each PR
+starts from an up-to-date `main` with the previous PR merged; the game must
+work at the end of each stage. They land directly in Care (exception in
 `CLAUDE.md`); Play stays as it is. Numbers are starting points, tuned in the
-headset. Rules: `docs/GUIDELINES.md` v0.2.
+headset. Rules: `docs/GUIDELINES.md` v0.2. One AI session per PR.
 
-| Stage | Branch | Result | Test |
-| --- | --- | --- | --- |
-| 1 | `vincent/guias-paseo` | Care guidelines up to date | Read |
-| 2 | `vincent/perfiles` | Care by default, switch to Play and back | Browser and headset |
-| 3 | `vincent/mira-y-disparo` | Snowflake outline and automatic throw | Browser and headset |
-| 4 | `vincent/inicio-copo` | Start without controllers, no end screen | **Headset A: 10 min seated** |
-| 5 | `vincent/postura` | Seated, reclined and lying down | **Headset B: 10 min lying down** |
-| 6 | `vincent/paradas` | Stops, three sizes, mounds, fade between stops | Browser and headset |
-| 7 | `vincent/avance` | Walk a few meters between stops | **Headset C: motion sickness and 72 fps** |
-| 8 | `vincent/contador-ajustes` | Counter and adjustments from the tests | **Headset D: 20 min lying down** |
+| PR | Branch | Stages | Result | Test at the end |
+| --- | --- | --- | --- | --- |
+| 1 | `vincent/care-1-profiles` | 1, 2 | Care guidelines up to date; Care by default, switch to Play and back | Browser and headset |
+| 2 | `vincent/care-2-aim-throw` | 3, 4 | Snowflake outline, automatic throw, start without controllers, no end screen | **Headset A: 10 min seated** |
+| 3 | `vincent/care-3-posture` | 5 | Seated, reclined and lying down | **Headset B: 10 min lying down** |
+| 4 | `vincent/care-4-stops-walk` | 6, 7 | Stops, three sizes, mounds, walk a few meters between stops | **Headset C: motion sickness and 72 fps** |
+| 5 | `vincent/care-5-counter-tuning` | 8 | Counter and adjustments from the tests | **Headset D: 20 min lying down** |
+
+Later Care work keeps the same pattern (`vincent/care-6-<topic>`, ...).
 
 When to stop and adjust:
 - After A and B: if throwing with the head does not entertain for 10 min or
-  tires the neck, adjust before stage 6 (slower rhythm, or dwell select).
-- After C: if motion sickness is above 2 out of 10, keep the fade of stage 6
-  instead of walking.
+  tires the neck, adjust before PR 4 (slower rhythm, or dwell select).
+- After C: if motion sickness is above 2 out of 10, keep the fade between
+  stops instead of walking.
 
-**Current stage: 1 (guidelines, in review).** Next: stage 2.
+**Current: PR 1 (stage 1 done, stage 2 in progress).**
 
 ## Later steps (phases of the planning doc)
 
