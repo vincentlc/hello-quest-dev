@@ -11,6 +11,20 @@ export var CONFIG = {
   waveBonusesEnabled: true,     // round, time and accuracy bonuses
   bestScoreEnabled: true,       // best score / new record on the end screen
   profileSwitchHoldSeconds: 3,  // hold both grips + Y this long to switch
+  autoThrowEnabled: false,      // head aim + automatic throw (Care only)
+
+  // Head aim and automatic throw (stage 3, js/components/head-aim.js).
+  // Active only in profiles with autoThrowEnabled.
+  autoThrowInterval: 0.75,      // seconds between two automatic throws
+  autoThrowPauseAngleDeg: 45,   // pause when the gaze is farther than this from the front
+  autoAimMaxDistance: 8,        // meters; looking at the sky aims this far
+  // Where the ball leaves, in meters from the eyes in the head's own
+  // frame: low and to the right, never in front of the face.
+  headThrowOffset: { right: 0.22, down: 0.32, forward: 0.15 },
+  reticleSizeDeg: 5,            // snowflake outline width, in degrees of view
+  reticleOpacity: 0.85,
+  reticleOnTargetScale: 1.06,   // a little bigger (and deeper blue) while on a target
+  reticleFadeSeconds: 0.2,      // fade in and out when the throw resumes or pauses
 
   // Desktop keyboard turning
   desktopTurnSpeedDegPerSec: 90,
@@ -345,6 +359,12 @@ export var CONFIG = {
     // getCrackGlowTexture) fades this color out at the edges and up to
     // white-hot at the center, so no separate dark "core" color is
     // needed anymore.
-    crackGlow: '#7DF9FF'
+    crackGlow: '#7DF9FF',
+    // Head-aim reticle (stage 3): ice blue body, white core, thin dark
+    // edge; a deeper ice blue while the gaze is on a target.
+    reticleEdge: 'rgba(8, 39, 35, 0.8)',
+    reticleIce: '#BFE0F2',
+    reticleIceOnTarget: '#8FE3F0',
+    reticleCore: '#FFFFFF'
   }
 };

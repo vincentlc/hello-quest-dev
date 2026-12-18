@@ -61,3 +61,71 @@ export function getCircleSpriteTexture() {
   circleSpriteTexture = new AFRAME.THREE.CanvasTexture(canvas);
   return circleSpriteTexture;
 }
+
+// ---------------------------------------------------------------------
+// snowflakeReticleTexture: the head-aim reticle (docs/GUIDELINES.md,
+// section 3), chosen with Vincent from real snowflake photos: an open
+// ring in the center (where the snowball goes through) and six arms,
+// each with two pairs of branches that shrink toward a pointed tip, like
+// a real ice crystal. Drawn in three layers so it reads as ice on white
+// snow and on a dark sky alike: a thin dark edge, an icy blue body and a
+// white core line. Players are 9 to 16: clean, not cartoonish.
+//
+// Two versions, painted once each and shared: the normal one and the
+// "on a target" one (a deeper icy blue), swapped by head-aim with no
+// blinking.
+// ---------------------------------------------------------------------
+var snowflakeReticleTextures = {};
+export function getSnowflakeReticleTexture(onTarget) {
+  var key = onTarget ? 'on' : 'off';
+  if (snowflakeReticleTextures[key]) return snowflakeReticleTextures[key];
+  var size = 256;
+  var canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  var ctx = canvas.getContext('2d');
+  // Drawing units: 1 = arm tip radius (0.95) plus room for the stroke.
+  ctx.setTransform(size / 2 / 1.06, 0, 0, size / 2 / 1.06, size / 2, size / 2);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  var ring = 0.42;
+  var branchAngle = Math.PI / 3.2;
+  var branches = [[0.58, 0.2], [0.74, 0.12]]; // [distance from center, length]
+
+  function flakePath() {
+    ctx.beginPath();
+    ctx.moveTo(ring, 0);
+    ctx.arc(0, 0, ring, 0, Math.PI * 2);
+    for (var i = 0; i < 6; i++) {
+      var a = i * Math.PI / 3 - Math.PI / 2;
+      var ux = Math.cos(a), uy = Math.sin(a);
+      ctx.moveTo(ux * (ring + 0.06), uy * (ring + 0.06));
+      ctx.lineTo(ux * 0.95, uy * 0.95);
+      for (var b = 0; b < branches.length; b++) {
+        var at = branches[b][0], len = branches[b][1];
+        for (var side = -1; side <= 1; side += 2) {
+          var ba = a + side * branchAngle;
+          ctx.moveTo(ux * at, uy * at);
+          ctx.lineTo(ux * at + Math.cos(ba) * len, uy * at + Math.sin(ba) * len);
+        }
+      }
+    }
+  }
+
+  var layers = [
+    [CONFIG.colors.reticleEdge, 0.15],
+    [onTarget ? CONFIG.colors.reticleIceOnTarget : CONFIG.colors.reticleIce, 0.09],
+    [CONFIG.colors.reticleCore, 0.035]
+  ];
+  layers.forEach(function (layer) {
+    ctx.strokeStyle = layer[0];
+    ctx.lineWidth = layer[1];
+    flakePath();
+    ctx.stroke();
+  });
+
+  var texture = new AFRAME.THREE.CanvasTexture(canvas);
+  texture.colorSpace = AFRAME.THREE.SRGBColorSpace;
+  snowflakeReticleTextures[key] = texture;
+  return texture;
+}

@@ -237,8 +237,11 @@ AFRAME.registerComponent('sound-manager', {
     this.hasFootstepPosition = false;
     this.lastFootstepAt = -Infinity;
 
-    this.onSnowballThrown = () => {
+    // The automatic head throw (head-aim.js) makes no throw sound: it
+    // repeats all the time, so it would become noise. Hits still sound.
+    this.onSnowballThrown = (evt) => {
       this.unlockAudio();
+      if (evt.detail && evt.detail.source === 'head') return;
       this.playThrow();
     };
     this.onSnowballHit = (evt) => {

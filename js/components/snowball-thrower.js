@@ -6,7 +6,8 @@ import { copitoRegistry } from '../registry/copito-registry.js';
 // ---------------------------------------------------------------------
 // snowball-thrower: lives on <a-scene>. Owns the pooled snowball
 // entities, listens for throw input from both hands and the desktop
-// mouse, and runs the shared ballistic tick for every live snowball.
+// mouse (head-aim's automatic throws call spawn() directly), and runs
+// the shared ballistic tick for every live snowball.
 // One pool, pre-created once and reused by round-robin index, per the
 // no-create/destroy-per-throw budget.
 // ---------------------------------------------------------------------
@@ -85,7 +86,10 @@ AFRAME.registerComponent('snowball-thrower', {
     return true;
   },
 
-  spawn: function (origin, direction, source) {
+  // `velocity` is optional: head-aim passes one already solved to land
+  // on its aimed point; without it the ball leaves along `direction` at
+  // CONFIG.throwSpeed, with CONFIG.throwUpBias.
+  spawn: function (origin, direction, source, velocity) {
     var sb = this.pool[this.nextIndex];
     this.nextIndex = (this.nextIndex + 1) % this.pool.length;
 
@@ -102,8 +106,12 @@ AFRAME.registerComponent('snowball-thrower', {
     sb.el.object3D.scale.set(1, 1, 1);
     sb.el.object3D.visible = true;
 
-    sb.velocity.copy(direction).normalize().multiplyScalar(CONFIG.throwSpeed);
-    sb.velocity.y += CONFIG.throwUpBias;
+    if (velocity) {
+      sb.velocity.copy(velocity);
+    } else {
+      sb.velocity.copy(direction).normalize().multiplyScalar(CONFIG.throwSpeed);
+      sb.velocity.y += CONFIG.throwUpBias;
+    }
 
     // Step 7: end-screen.js listens for this on the scene to know when
     // to restart the run (any throw, while its post-credits freeze is

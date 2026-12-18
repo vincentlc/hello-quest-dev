@@ -4,6 +4,7 @@ import { pickSpawnPoints } from '../core/spawn-placement.js';
 import { createTextPlane } from '../core/canvas-text.js';
 import { I18N, LANG } from '../i18n.js';
 import { profileValue } from '../profiles.js';
+import { PlayFront } from '../core/play-front.js';
 
 // ---------------------------------------------------------------------
 // wave-director (step 5 bis, new -- not in the original spec): lives on
@@ -173,6 +174,9 @@ AFRAME.registerComponent('wave-director', {
       camera.getWorldDirection(forward);
     }
     origin.y = 0;
+    // The round's snowmen are placed around this direction: it is also
+    // the front head-aim measures the gaze against (see play-front.js).
+    PlayFront.setFromDirection(forward);
 
     var points = pickSpawnPoints(waveCfg.count, origin, forward, waveCfg.types);
 

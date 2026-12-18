@@ -1,13 +1,15 @@
 import { CONFIG } from '../config.js';
 import { DesktopAim } from '../core/desktop-aim.js';
 import { getCircleSpriteTexture } from '../core/textures.js';
+import { profileValue } from '../profiles.js';
 
 // ---------------------------------------------------------------------
 // trajectory-preview: one dotted arc per aim source (each hand entity,
 // plus one on the camera for desktop). Dot positions come from the same
 // ballistic formula snowball-thrower uses, so the preview actually
 // matches where a thrown snowball will go. Hidden while that source's
-// trigger/mouse button is held down.
+// trigger/mouse button is held down, and in profiles without
+// showTrajectory (Care aims with the head instead, see head-aim.js).
 // ---------------------------------------------------------------------
 AFRAME.registerComponent('trajectory-preview', {
   schema: { source: { default: 'hand' } }, // 'hand' or 'desktop'
@@ -64,7 +66,7 @@ AFRAME.registerComponent('trajectory-preview', {
 
   tick: function () {
     var hideForVR = this.data.source === 'desktop' && this.el.sceneEl.is('vr-mode');
-    if (!CONFIG.showTrajectory || this.held || hideForVR) {
+    if (!profileValue('showTrajectory') || this.held || hideForVR) {
       this.setVisible(false);
       return;
     }
