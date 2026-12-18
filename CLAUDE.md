@@ -70,7 +70,9 @@ Alan does not program, so his assistant also:
 ## Game rules for code
 
 - New features land in the **Play** profile first; move to **Care** only
-  when they meet `docs/GUIDELINES.md`.
+  when they meet `docs/GUIDELINES.md`. Exception: stages 2 to 8 of the
+  hands-free walk (listed in `PROGRESS.md`) land directly in Care; Play
+  stays as it is.
 - Profile values live in `js/profiles.js` on top of `js/config.js`;
   components read the active profile, never hardcode profile behavior.
 - Visible text only in `js/i18n.js` (Spanish first, English second).

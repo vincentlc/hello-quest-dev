@@ -46,7 +46,10 @@ export var I18N = {
     createdBy: 'Creado por Vincent-lc',
     restartHint: 'Lanza 5 bolas de nieve para volver a jugar',
     muteSoundHint: 'Presiona A para silenciar el sonido',
-    unmuteSoundHint: 'Presiona A para activar el sonido'
+    unmuteSoundHint: 'Presiona A para activar el sonido',
+    profileCare: 'Curación',
+    profilePlay: 'Juego',
+    profileLine: 'Perfil'
   },
   en: {
     instructionVR: 'Pull trigger 3 times to start',
@@ -85,7 +88,10 @@ export var I18N = {
     createdBy: 'Created by Vincentlc',
     restartHint: 'Throw 5 snowballs to play again',
     muteSoundHint: 'Press A to mute sound',
-    unmuteSoundHint: 'Press A to turn sound on'
+    unmuteSoundHint: 'Press A to turn sound on',
+    profileCare: 'Care',
+    profilePlay: 'Play',
+    profileLine: 'Profile'
   }
 };
 export var LANG = 'es';

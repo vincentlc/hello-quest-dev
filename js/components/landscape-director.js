@@ -45,6 +45,8 @@ AFRAME.registerComponent('landscape-director', {
       CONFIG.landscapes.length
     );
     this.onSceneLoaded = () => this.createFadeOverlay();
+    this.onProfileChanged = () => this.resetToFirst();
+    this.el.addEventListener('profile-changed', this.onProfileChanged);
     if (this.el.hasLoaded) this.createFadeOverlay();
     else this.el.addEventListener('loaded', this.onSceneLoaded, { once: true });
   },
@@ -143,6 +145,25 @@ AFRAME.registerComponent('landscape-director', {
     });
   },
 
+  // Profile switch: cancel any scheduled or running fade and go straight
+  // back to the first landscape (no fade: the adult asked for it).
+  resetToFirst: function () {
+    if (this.delayedStart !== null) {
+      clearTimeout(this.delayedStart);
+      this.delayedStart = null;
+    }
+    this.transitionStartedAt = null;
+    this.pendingLandscapeIndex = null;
+    if (this.fadeOverlay) {
+      this.fadeMaterial.opacity = 0;
+      this.fadeOverlay.visible = false;
+    }
+    if (this.currentLandscapeIndex !== 0) {
+      this.applyLandscape(CONFIG.landscapes[0]);
+      this.currentLandscapeIndex = 0;
+    }
+  },
+
   applyLandscape: function (landscape) {
     var sky = this.el.querySelector('a-sky');
     var ground = this.el.querySelector('a-circle');
@@ -165,6 +186,7 @@ AFRAME.registerComponent('landscape-director', {
   remove: function () {
     if (this.delayedStart !== null) clearTimeout(this.delayedStart);
     this.el.removeEventListener('loaded', this.onSceneLoaded);
+    this.el.removeEventListener('profile-changed', this.onProfileChanged);
     if (this.fadeOverlay) {
       this.fadeOverlay.parent.remove(this.fadeOverlay);
       this.fadeOverlay.geometry.dispose();

@@ -3,6 +3,7 @@ import { getWaveConfig } from '../data/wave-table.js';
 import { pickSpawnPoints } from '../core/spawn-placement.js';
 import { createTextPlane } from '../core/canvas-text.js';
 import { I18N, LANG } from '../i18n.js';
+import { profileValue } from '../profiles.js';
 
 // ---------------------------------------------------------------------
 // wave-director (step 5 bis, new -- not in the original spec): lives on
@@ -38,6 +39,8 @@ AFRAME.registerComponent('wave-director', {
     this.waveHitIds = new Set();
     this.waveDestroyScore = 0;
     this.pools = {}; // hitsToExplode -> [{el, inUse}], see getPoolEntity
+    this.nextWaveTimer = null;
+    this.pendingLandscapeHandler = null;
     this.buildScorePopups();
 
     this.el.addEventListener('snowman-destroyed', (evt) => this.onSnowmanDestroyed(evt));
@@ -46,6 +49,7 @@ AFRAME.registerComponent('wave-director', {
     this.el.addEventListener('snowball-hit-registered', (evt) => this.onSnowballHit(evt));
     this.el.addEventListener('start-game', () => this.startFirstWave());
     this.el.addEventListener('restart-game', () => this.restart());
+    this.el.addEventListener('profile-changed', () => this.resetGame());
   },
 
   buildScorePopups: function () {
@@ -133,10 +137,21 @@ AFRAME.registerComponent('wave-director', {
   // initializes a dynamically appended entity's components
   // asynchronously), so this waits for 'loaded' the first time; reused
   // entries are already loaded and activate immediately.
+  // A profile switch (resetGame) can land before 'loaded': the
+  // listener then only activates the entry if it is still in use, at
+  // its latest requested position.
   activateEntry: function (entry, position) {
-    var activate = () => entry.el.components.copito.activateForWave(position);
-    if (entry.el.hasLoaded) activate();
-    else entry.el.addEventListener('loaded', activate, { once: true });
+    entry.pendingPosition = position;
+    if (entry.el.hasLoaded) {
+      entry.el.components.copito.activateForWave(position);
+      return;
+    }
+    if (entry.waitingForLoad) return;
+    entry.waitingForLoad = true;
+    entry.el.addEventListener('loaded', () => {
+      entry.waitingForLoad = false;
+      if (entry.inUse) entry.el.components.copito.activateForWave(entry.pendingPosition);
+    }, { once: true });
   },
 
   startWave: function (index) {
@@ -147,7 +162,7 @@ AFRAME.registerComponent('wave-director', {
     this.waveThrowIds.clear();
     this.waveHitIds.clear();
     this.waveDestroyScore = 0;
-    var waveCfg = getWaveConfig(index);
+    var waveCfg = this.capWave(getWaveConfig(index));
 
     var camera = this.el.camera;
     var origin = new AFRAME.THREE.Vector3(0, 0, 0);
@@ -178,6 +193,14 @@ AFRAME.registerComponent('wave-director', {
     this.emitState();
   },
 
+  // The Care profile caps how many snowmen a round shows; the first
+  // ones of the table row are kept, in order.
+  capWave: function (waveCfg) {
+    var max = profileValue('maxSnowmenPerRound');
+    if (waveCfg.count <= max) return waveCfg;
+    return { count: max, types: waveCfg.types.slice(0, max) };
+  },
+
   // Scoring + wave-clear detection happen immediately on the kill
   // (not deferred to when that snowman's explosion fx finish) so the
   // next wave's intermission starts counting right away.
@@ -189,7 +212,9 @@ AFRAME.registerComponent('wave-director', {
     this.waveDestroyScore += points;
     var lang = I18N[LANG];
     var hitLabel = component.hitsToExplode === 1 ? lang.hitLabelSingular : lang.hitLabel;
-    this.showScorePopup(component, component.hitsToExplode + ' ' + hitLabel + ': +' + points);
+    if (profileValue('scorePopupsEnabled')) {
+      this.showScorePopup(component, component.hitsToExplode + ' ' + hitLabel + ': +' + points);
+    }
     this.aliveThisWave--;
     this.emitState();
     if (this.aliveThisWave <= 0) this.scheduleNextWave();
@@ -244,7 +269,9 @@ AFRAME.registerComponent('wave-director', {
     var accuracyBonus = 0;
     var announcement = [];
 
-    if (waveNumber >= CONFIG.waveBonusStartWave) {
+    var bonuses = profileValue('waveBonusesEnabled');
+
+    if (bonuses && waveNumber >= CONFIG.waveBonusStartWave) {
       var wavesPastBonusStart = waveNumber - CONFIG.waveBonusStartWave;
       var secondsTaken = (performance.now() - this.waveStartAt) / 1000;
       var allowedSeconds = CONFIG.waveSoftTimerSecondsPerSnowman * this.waveSnowmanCount;
@@ -260,7 +287,7 @@ AFRAME.registerComponent('wave-director', {
 
     }
 
-    if (waveNumber >= CONFIG.waveEfficiencyStartWave) {
+    if (bonuses && waveNumber >= CONFIG.waveEfficiencyStartWave) {
       var accuracy = this.waveThrows > 0
         ? Math.min(1, this.waveHits / this.waveThrows)
         : 0;
@@ -305,7 +332,10 @@ AFRAME.registerComponent('wave-director', {
       (CONFIG.waveIntermissionDelay - CONFIG.waveIntermissionStartDelay) * rampProgress;
     var landscape = this.el.components['landscape-director'];
     if (landscape) landscape.prepareForWave(nextIndex, CONFIG.landscapeFadeDelay);
-    setTimeout(() => this.startWaveWhenLandscapeReady(nextIndex), intermissionDelay * 1000);
+    this.nextWaveTimer = setTimeout(() => {
+      this.nextWaveTimer = null;
+      this.startWaveWhenLandscapeReady(nextIndex);
+    }, intermissionDelay * 1000);
   },
 
   // Snowmen of a round that changes landscape only appear after the new
@@ -313,7 +343,11 @@ AFRAME.registerComponent('wave-director', {
   startWaveWhenLandscapeReady: function (index) {
     var landscape = this.el.components['landscape-director'];
     if (landscape && landscape.prepareForWave(index, 0)) {
-      this.el.addEventListener('landscape-changed', () => this.startWave(index), { once: true });
+      this.pendingLandscapeHandler = () => {
+        this.pendingLandscapeHandler = null;
+        this.startWave(index);
+      };
+      this.el.addEventListener('landscape-changed', this.pendingLandscapeHandler, { once: true });
       return;
     }
     this.startWave(index);
@@ -322,5 +356,38 @@ AFRAME.registerComponent('wave-director', {
   restart: function () {
     this.score = 0;
     this.startWaveWhenLandscapeReady(0);
+  },
+
+  // Profile switch: back to "before the first wave" with no reload.
+  // Cancels the pending next wave, hides every active snowman and score
+  // popup, and forgets the score; welcome-screen shows its panel again
+  // and the next 'start-game' begins wave 1 with the new profile.
+  resetGame: function () {
+    if (this.nextWaveTimer !== null) {
+      clearTimeout(this.nextWaveTimer);
+      this.nextWaveTimer = null;
+    }
+    if (this.pendingLandscapeHandler) {
+      this.el.removeEventListener('landscape-changed', this.pendingLandscapeHandler);
+      this.pendingLandscapeHandler = null;
+    }
+    Object.keys(this.pools).forEach((type) => {
+      this.pools[type].forEach((entry) => {
+        var copito = entry.el.components.copito;
+        if (copito) copito.deactivateForReset();
+        entry.inUse = false;
+      });
+    });
+    this.scorePopups.forEach((popup) => { popup.mesh.visible = false; });
+    this.waveIndex = -1;
+    this.score = 0;
+    this.aliveThisWave = 0;
+    this.gameStarted = false;
+    this.waveThrowIds.clear();
+    this.waveHitIds.clear();
+  },
+
+  remove: function () {
+    if (this.nextWaveTimer !== null) clearTimeout(this.nextWaveTimer);
   }
 });

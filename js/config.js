@@ -3,6 +3,15 @@
 // Units: meters, seconds, m/s, and degrees/second where named.
 // ---------------------------------------------------------------------
 export var CONFIG = {
+  // Profiles (see js/profiles.js): these are the Play values; the Care
+  // profile overrides some of them there.
+  maxSnowmenPerRound: Infinity, // Care caps each round's snowmen
+  hitFlashEnabled: true,        // snowman turns white for a moment when hit
+  scorePopupsEnabled: true,     // floating "+points" above a destroyed snowman
+  waveBonusesEnabled: true,     // round, time and accuracy bonuses
+  bestScoreEnabled: true,       // best score / new record on the end screen
+  profileSwitchHoldSeconds: 3,  // hold both grips + Y this long to switch
+
   // Desktop keyboard turning
   desktopTurnSpeedDegPerSec: 90,
 

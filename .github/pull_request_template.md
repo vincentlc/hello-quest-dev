@@ -13,7 +13,7 @@ Only if the Care profile is affected:
 - [ ] Nothing threatens the player or flies at their face
 - [ ] No flashes, no warm/fire colors, volume stays capped
 - [ ] Everything stays inside the field of view when lying down
-- [ ] New feature was tried in Play first
+- [ ] New feature was tried in Play first (or is a hands-free walk stage 2 to 8)
 
 ## Tests done
 

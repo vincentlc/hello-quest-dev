@@ -1,6 +1,6 @@
 # Progress: Copito snowball demo, therapeutic version
 
-Updated 2026-12-03. Read this file first in any new session, then
+Updated 2026-12-17. Read this file first in any new session, then
 `docs/GUIDELINES.md`. Keep this file short (status, next step, lessons):
 the full build log of steps 1 to 13 is archived, unchanged, in
 `docs/history/progress_steps_1-13.md`. Read it only when touching an area it
@@ -20,6 +20,8 @@ documents (sky, ground and fog, the glTF snowman placement, waves, sound).
   computer).
 - 2026-12-17: Alan can change any file on his branches and open any PR;
   only Vincent validates and merges into `main`.
+- 2026-12-17: hands-free walk plan adopted (stages 1 to 8 below): head aim
+  with automatic throw, stops, short walks, counter that only adds.
 
 ## Old steps 1 to 13: final status
 
@@ -34,23 +36,51 @@ documents (sky, ground and fog, the glTF snowman placement, waves, sound).
 | 12 | Lives / game over | **Dropped**: contradicts guidelines 1 to 3 |
 | 13 | Accuracy bonus | Done; Challenge mode and Play profile only |
 
-## New steps (phases of the planning doc)
+## Hands-free walk: stages 1 to 8 (first Care version)
+
+These stages replace the order of steps 14 to 16. They are grouped in 5
+PRs, one per headset test, one commit per stage inside each PR. Each PR
+starts from an up-to-date `main` with the previous PR merged; the game must
+work at the end of each stage. They land directly in Care (exception in
+`CLAUDE.md`); Play stays as it is. Numbers are starting points, tuned in the
+headset. Rules: `docs/GUIDELINES.md` v0.2. One AI session per PR.
+
+| PR | Branch | Stages | Result | Test at the end |
+| --- | --- | --- | --- | --- |
+| 1 | `vincent/care-1-profiles` | 1, 2 | Care guidelines up to date; Care by default, switch to Play and back | Browser and headset |
+| 2 | `vincent/care-2-aim-throw` | 3, 4 | Snowflake outline, automatic throw, start without controllers, no end screen | **Headset A: 10 min seated** |
+| 3 | `vincent/care-3-posture` | 5 | Seated, reclined and lying down | **Headset B: 10 min lying down** |
+| 4 | `vincent/care-4-stops-walk` | 6, 7 | Stops, three sizes, mounds, walk a few meters between stops | **Headset C: motion sickness and 72 fps** |
+| 5 | `vincent/care-5-counter-tuning` | 8 | Counter and adjustments from the tests | **Headset D: 20 min lying down** |
+
+Later Care work keeps the same pattern (`vincent/care-6-<topic>`, ...).
+
+When to stop and adjust:
+- After A and B: if throwing with the head does not entertain for 10 min or
+  tires the neck, adjust before PR 4 (slower rhythm, or dwell select).
+- After C: if motion sickness is above 2 out of 10, keep the fade between
+  stops instead of walking.
+
+**Current: PR 1 (stages 1 and 2 done, in review).** Next: PR 2.
+
+## Later steps (phases of the planning doc)
 
 Estimates in AI sessions. Each cell is one GitHub issue, one branch, one PR.
+Steps 14 to 16 are partly replaced by the stages above; Alan's tasks there
+are paused for now.
 
 | Step | Phase | Vincent | Alan | Done when | Sessions |
 | --- | --- | --- | --- | --- | --- |
-| 14 | 0. Setup | Team docs (this PR), LICENSE, protect `main`, GitHub Pages, then `js/profiles.js` (Care/Play switch + corner indicator) and CI (ESLint, Prettier, `node --test`, guideline tests, Playwright smoke test, asset/license check) | First PR: review `docs/GUIDELINES.md` with the clinical eye | Alan's first PR merged; game starts in Care, switches to Play and back | 1 to 2 |
-| 15 | 1. Accessible | Head aim + dwell ring, recenter with height correction, lying-down mode (low narrow spawn zone, texts low) | Tutorial and messages in Spanish (`js/i18n.js`); lying-down test protocol (`docs/tests/`) | Someone lying on a mat with a pillow plays 20 min without controllers and reaches every target; also seated and reclined | 2 to 3 |
-| 16 | 2. Calm and duration | Stroll mode, gentle start, endless loop, soft effects, automatic hints, calm corner logic | CC0 music and sounds for calm corner and Stroll mode; breathing guide design | 30 min of Stroll mode with no end screen; calm corner opens and closes by gaze and resumes | 2 to 3 |
+| 14 | 0. Setup | Done: team docs, LICENSE, protect `main`. `js/profiles.js` is now stage 2. After stage 8: GitHub Pages and CI (ESLint, Prettier, `node --test`, guideline tests, Playwright smoke test, asset/license check) | First PR: review `docs/GUIDELINES.md` with the clinical eye | CI green on `main` | 1 to 2 |
+| 15 | 1. Accessible | Replaced by stages 2 to 5 (head aim with automatic throw instead of a dwell ring) | Paused: tutorial and messages in Spanish (`js/i18n.js`); lying-down test protocol (`docs/tests/`) | Covered by headset tests B and D | Done in stages |
+| 16 | 2. Calm and duration | Gentle start, endless loop, soft effects: stages 2 to 4. After stage 8: Stroll mode (no numbers), automatic hints, calm corner logic | Paused: CC0 music and sounds for calm corner and Stroll mode; breathing guide design | 30 min of Stroll mode with no end screen; calm corner opens and closes by gaze and resumes | 2 to 3 |
 | 17 | 3. 3D in parts | Snowman rebuilt in code by parts, expressive face (replaces the CC-BY model) | New target design (front drawing + parts list in `docs/targets/`), then its model with AI | Each part reacts to hits on its own; 72 fps with 10 targets | 3 to 5 |
 | 18 | 4. Companion | Adult controls with visible help, surprise button, view cast to phone or PC, Quest 3 test | One-page nurse guide (`docs/NURSE_GUIDE.md`) | A person using only the guide recenters and changes mode without the player removing the headset | 1 to 2 |
 | 18 bis | 4 bis. Adult test | Demo and headset ready | Consent and questionnaire templates (`docs/tests/`); pilot with 2 to 3 friends, then 5 to 8 adults lying down. Answers never go in the repo | List of problems before meeting the clinical team | 1 day |
 | 19 | 5. Clinical review | Demo of the Care profile | Organize the meeting, bring the questions | List of changes asked by clinical staff | 1 meeting |
 | 20 | 6. Optional | Slow rail, installable app (Bubblewrap), kiosk mode | More targets with the phase 3 method | Depends on step 19 | Open |
 
-**Current step: 14 (setup).** Start phase 3 (step 17) with fresh AI credits:
-it is the most expensive.
+Start phase 3 (step 17) with fresh AI credits: it is the most expensive.
 
 ## Lessons learned (read before repeating a mistake)
 

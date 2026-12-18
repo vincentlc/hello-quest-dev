@@ -2,6 +2,7 @@ import { CONFIG } from '../config.js';
 import { I18N, LANG, MODEL_CREDIT } from '../i18n.js';
 import { buildPanel, placeFacingCamera } from '../core/vr-panel.js';
 import { getBestScore, updateBestScore } from '../core/best-score.js';
+import { profileValue, profileName } from '../profiles.js';
 
 // ---------------------------------------------------------------------
 // end-screen (step 7, new): lives on <a-scene>, alongside
@@ -35,8 +36,9 @@ AFRAME.registerComponent('end-screen', {
       // Worst-case content: score line, best-score/new-record line, a
       // blank line, the creator credit, the CC-BY model credit (may
       // wrap to 2), another blank line, then the restart hint and count
-      // -- budget 11 so nothing in that combination clips.
-      bodyMaxLines: 11
+      // -- plus the active profile line: budget 12 so nothing in that
+      // combination clips.
+      bodyMaxLines: 12
     });
     this.panel = this.built.panel;
 
@@ -44,6 +46,14 @@ AFRAME.registerComponent('end-screen', {
 
     this.el.addEventListener('game-complete', (evt) => this.show(evt.detail.score));
     this.el.addEventListener('snowball-thrown', () => this.onSnowballThrown());
+    this.el.addEventListener('profile-changed', () => this.hide());
+  },
+
+  // Profile switch: the end panel never stays up; the new profile
+  // starts from the welcome panel.
+  hide: function () {
+    this.active = false;
+    this.panel.setAttribute('visible', false);
   },
 
   // One shared THREE.Points burst (same reuse pattern as copito's
@@ -131,9 +141,15 @@ AFRAME.registerComponent('end-screen', {
     var panelPos = placeFacingCamera(this.panel, camera, CONFIG.creditsPanelDistance, -0.05);
 
     var lang = I18N[LANG];
-    var isNewBest = updateBestScore(score);
     this.finalScore = score;
-    this.bestLine = isNewBest ? lang.newRecord : lang.bestScore + ': ' + getBestScore();
+    // Care shows no record (guideline 8): it neither reads nor updates
+    // the stored best score.
+    if (profileValue('bestScoreEnabled')) {
+      var isNewBest = updateBestScore(score);
+      this.bestLine = isNewBest ? lang.newRecord : lang.bestScore + ': ' + getBestScore();
+    } else {
+      this.bestLine = '';
+    }
     this.restartShotsThrown = 0;
 
     this.built.setTitle(lang.gameComplete);
@@ -162,7 +178,8 @@ AFRAME.registerComponent('end-screen', {
       lang.finalScore + ': ' + Math.round(this.finalScore) + '\n' + this.bestLine + '\n\n' +
       lang.createdBy + '\n' + MODEL_CREDIT + '\n\n' +
       lang.restartHint + '\n' + lang.restartProgress + ': ' +
-      this.restartShotsThrown + '/' + CONFIG.restartShotsToStart
+      this.restartShotsThrown + '/' + CONFIG.restartShotsToStart + '\n' +
+      lang.profileLine + ': ' + profileName(lang)
     );
   }
 });
