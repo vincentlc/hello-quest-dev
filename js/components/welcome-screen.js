@@ -2,7 +2,7 @@ import { CONFIG } from '../config.js';
 import { I18N, LANG } from '../i18n.js';
 import { buildPanel, placeFacingCamera } from '../core/vr-panel.js';
 import { getControllerIconTexture } from '../core/controller-icon.js';
-import { profileName } from '../profiles.js';
+import { profileName, profileValue } from '../profiles.js';
 
 // ---------------------------------------------------------------------
 // welcome-screen (step 7, new): lives on <a-scene>. Shows a one-shot
@@ -56,6 +56,13 @@ AFRAME.registerComponent('welcome-screen', {
   },
 
   show: function () {
+    // Profiles with the start flake (Care) start without this panel:
+    // start-flake.js teaches the game without text.
+    if (profileValue('startFlakeEnabled')) {
+      this.active = false;
+      this.panel.setAttribute('visible', false);
+      return;
+    }
     var camera = this.el.camera;
     if (!camera) return;
     placeFacingCamera(this.panel, camera, CONFIG.welcomePanelDistance, -0.05);

@@ -2,6 +2,8 @@ import { CONFIG } from '../config.js';
 import { DesktopAim } from '../core/desktop-aim.js';
 import { pulseHaptics } from '../core/haptics.js';
 import { copitoRegistry } from '../registry/copito-registry.js';
+import { aimTargets } from '../registry/aim-targets.js';
+import { profileValue } from '../profiles.js';
 
 // ---------------------------------------------------------------------
 // snowball-thrower: lives on <a-scene>. Owns the pooled snowball
@@ -135,7 +137,7 @@ AFRAME.registerComponent('snowball-thrower', {
   land: function (sb) {
     var pos = sb.el.object3D.position;
     var unit = CONFIG.snowballRadius * CONFIG.landedSquashY; // squashed half-height
-    var base = this.findStackBase(pos);
+    var base = profileValue('landedStackingEnabled') ? this.findStackBase(pos) : null;
 
     sb.state = 'landed';
     sb.landTime = this.lastTickTime;
@@ -262,6 +264,14 @@ AFRAME.registerComponent('snowball-thrower', {
         continue;
       }
 
+      var target = this.findHitTarget(pos);
+      if (target) {
+        this.el.emit('snowball-hit-registered', { throwId: sb.throwId, source: sb.source });
+        target.el.emit('snowball-hit', { point: { x: pos.x, y: pos.y, z: pos.z } });
+        this.deactivate(sb);
+        continue;
+      }
+
       if (pos.y <= CONFIG.snowballRadius) {
         this.land(sb);
         continue;
@@ -293,6 +303,15 @@ AFRAME.registerComponent('snowball-thrower', {
       var withinHeight = pos.y >= this.scratchCopitoPos.y &&
         pos.y <= this.scratchCopitoPos.y + (CONFIG.snowmanHeight + CONFIG.hitHeightMargin) * snowman.sizeScale;
       if (horizontalDist <= CONFIG.snowballHitRadius * snowman.sizeScale && withinHeight) return snowman;
+    }
+    return null;
+  },
+
+  // Other things a snowball can hit (the start flake, see
+  // registry/aim-targets.js). Returns the first one hit, or null.
+  findHitTarget: function (pos) {
+    for (var i = 0; i < aimTargets.length; i++) {
+      if (aimTargets[i].alive && aimTargets[i].containsPoint(pos)) return aimTargets[i];
     }
     return null;
   }

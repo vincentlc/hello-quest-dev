@@ -4,6 +4,7 @@ import { solveLaunchVelocity } from '../core/ballistics.js';
 import { PlayFront } from '../core/play-front.js';
 import { getSnowflakeReticleTexture } from '../core/textures.js';
 import { copitoRegistry } from '../registry/copito-registry.js';
+import { aimTargets } from '../registry/aim-targets.js';
 
 // ---------------------------------------------------------------------
 // head-aim: lives on <a-scene>. The hands-free input of the Care profile
@@ -12,7 +13,8 @@ import { copitoRegistry } from '../registry/copito-registry.js';
 // autoThrowInterval seconds toward where it points.
 //
 // - Aim: the gaze ray from the camera. It targets the snowman it
-//   crosses (the point of the ray closest to that snowman's axis), else
+//   crosses (the point of the ray closest to that snowman's axis) or
+//   another aim target (the start flake, registry/aim-targets.js), else
 //   the ground it reaches, else a point autoAimMaxDistance away.
 // - The outline is drawn at the distance of what is looked at (so the
 //   eyes do not have to refocus) and scaled to keep reticleSizeDeg.
@@ -23,7 +25,8 @@ import { copitoRegistry } from '../registry/copito-registry.js';
 //   lands on the aimed point (js/core/ballistics.js: the drop over the
 //   distance is compensated).
 // - The throw pauses, and the outline fades out, when the profile has
-//   no automatic throw, when no round is running, while the end panel
+//   no automatic throw, when neither a round nor the start flake is
+//   running, while the end panel
 //   is up, during a landscape fade, and when the gaze is more than
 //   autoThrowPauseAngleDeg away from the front (js/core/play-front.js).
 //
@@ -45,6 +48,7 @@ AFRAME.registerComponent('head-aim', {
     this.launchOrigin = new THREE.Vector3();
     this.launchVelocity = new THREE.Vector3();
     this.snowmanPos = new THREE.Vector3();
+    this.targetPoint = new THREE.Vector3();
     this.aim = { point: this.aimPoint, reticleDistance: 0, onTarget: false };
 
     this.reticle = new THREE.Mesh(
@@ -69,12 +73,19 @@ AFRAME.registerComponent('head-aim', {
   isActive: function () {
     if (!profileValue('autoThrowEnabled')) return false;
     var waves = this.el.components['wave-director'];
-    if (!waves || !waves.gameStarted) return false;
+    if (!(waves && waves.gameStarted) && !this.anyAimTargetAlive()) return false;
     var end = this.el.components['end-screen'];
     if (end && end.active) return false;
     var landscape = this.el.components['landscape-director'];
     if (landscape && landscape.transitionStartedAt !== null) return false;
     return PlayFront.angleFromDeg(this.gaze) <= CONFIG.autoThrowPauseAngleDeg;
+  },
+
+  anyAimTargetAlive: function () {
+    for (var i = 0; i < aimTargets.length; i++) {
+      if (aimTargets[i].alive) return true;
+    }
+    return false;
   },
 
   tick: function (time, delta) {
@@ -122,6 +133,16 @@ AFRAME.registerComponent('head-aim', {
   findAimPoint: function () {
     var maxDist = CONFIG.autoAimMaxDistance;
     this.aim.onTarget = this.nearestSnowmanOnRay(maxDist);
+    var limit = this.aim.onTarget ? this.aim.reticleDistance : maxDist;
+    for (var i = 0; i < aimTargets.length; i++) {
+      if (!aimTargets[i].alive) continue;
+      var d = aimTargets[i].rayHit(this.eye, this.gaze, this.targetPoint);
+      if (d <= 0 || d >= limit) continue;
+      limit = d;
+      this.aimPoint.copy(this.targetPoint);
+      this.aim.reticleDistance = d;
+      this.aim.onTarget = true;
+    }
     if (this.aim.onTarget) return;
 
     var dist = maxDist;

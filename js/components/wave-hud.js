@@ -48,6 +48,9 @@ AFRAME.registerComponent('wave-hud', {
       background: 'rgba(6, 32, 30, 0.6)', backgroundRadius: 28,
       autoSizeHeight: true, autoSizeAnchorTop: true
     });
+    // Hidden until the first round starts: with no text it is an empty
+    // box (Care has no welcome panel in front of it to cover it).
+    this.card.mesh.visible = false;
     this.panel.object3D.add(this.card.mesh);
     // Mute hint sits just above the card (whose top edge stays at
     // y = +0.1, see autoSizeAnchorTop), so the card can grow downward
@@ -101,12 +104,14 @@ AFRAME.registerComponent('wave-hud', {
     }
     this.baseText = '';
     this.card.setText('');
+    this.card.mesh.visible = false;
   },
 
   updateText: function (detail) {
     var lang = I18N[LANG];
     this.baseText = lang.wave + ' ' + (detail.waveIndex + 1) + '/' + detail.totalRounds +
       '\n' + lang.score + ': ' + Math.round(detail.score);
+    this.card.mesh.visible = true;
     if (this.announcementTimeout !== null) {
       clearTimeout(this.announcementTimeout);
       this.announcementTimeout = null;

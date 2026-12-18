@@ -321,10 +321,16 @@ AFRAME.registerComponent('wave-director', {
     // the in-VR credits panel. Nothing here assumes end-screen.js is
     // actually present/listening, so this still degrades safely (game
     // just stops spawning) if that component is ever removed.
+    // Profiles with endlessRounds (Care, guideline 9) never end: after the
+    // last round they go back to round 1 and the first landscape, keeping
+    // the score, with no end screen.
     var nextIndex = this.waveIndex + 1;
     if (nextIndex >= CONFIG.creditsAfterWave) {
-      this.el.emit('game-complete', { score: this.score });
-      return;
+      if (!profileValue('endlessRounds')) {
+        this.el.emit('game-complete', { score: this.score });
+        return;
+      }
+      nextIndex = 0;
     }
     this.el.emit('round-cleared', {
       roundNumber: waveNumber,

@@ -129,3 +129,74 @@ export function getSnowflakeReticleTexture(onTarget) {
   snowflakeReticleTextures[key] = texture;
   return texture;
 }
+
+// ---------------------------------------------------------------------
+// startFlakeTexture: the big snowflake of the Care start (start-flake.js).
+// Same family as the reticle (ice blue body, white core, thin dark edge,
+// branches that shrink toward pointed tips), with three pairs of
+// branches and a small hexagonal plate in the middle, since it is seen
+// large and up close. Painted once, shared.
+// ---------------------------------------------------------------------
+var startFlakeTexture = null;
+export function getStartFlakeTexture() {
+  if (startFlakeTexture) return startFlakeTexture;
+  var size = 512;
+  var canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  var ctx = canvas.getContext('2d');
+  ctx.setTransform(size / 2 / 1.04, 0, 0, size / 2 / 1.04, size / 2, size / 2);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  var plate = 0.2;
+  var branchAngle = Math.PI / 3.2;
+  var branches = [[0.4, 0.22], [0.58, 0.17], [0.75, 0.1]];
+
+  function hexagon(r) {
+    for (var i = 0; i <= 6; i++) {
+      var a = i * Math.PI / 3 - Math.PI / 2;
+      if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+      else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+  }
+
+  function flakePath() {
+    ctx.beginPath();
+    hexagon(plate);
+    for (var i = 0; i < 6; i++) {
+      var a = i * Math.PI / 3 - Math.PI / 2;
+      var ux = Math.cos(a), uy = Math.sin(a);
+      ctx.moveTo(ux * plate, uy * plate);
+      ctx.lineTo(ux * 0.96, uy * 0.96);
+      for (var b = 0; b < branches.length; b++) {
+        var at = branches[b][0], len = branches[b][1];
+        for (var side = -1; side <= 1; side += 2) {
+          var ba = a + side * branchAngle;
+          ctx.moveTo(ux * at, uy * at);
+          ctx.lineTo(ux * at + Math.cos(ba) * len, uy * at + Math.sin(ba) * len);
+        }
+      }
+    }
+  }
+
+  // Pale ice plate behind the strokes.
+  ctx.beginPath();
+  hexagon(plate);
+  ctx.fillStyle = 'rgba(191, 224, 242, 0.55)';
+  ctx.fill();
+
+  [
+    [CONFIG.colors.reticleEdge, 0.075],
+    [CONFIG.colors.reticleIce, 0.045],
+    [CONFIG.colors.reticleCore, 0.017]
+  ].forEach(function (layer) {
+    ctx.strokeStyle = layer[0];
+    ctx.lineWidth = layer[1];
+    flakePath();
+    ctx.stroke();
+  });
+
+  startFlakeTexture = new AFRAME.THREE.CanvasTexture(canvas);
+  startFlakeTexture.colorSpace = AFRAME.THREE.SRGBColorSpace;
+  return startFlakeTexture;
+}

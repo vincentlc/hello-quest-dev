@@ -8,6 +8,8 @@ import { CONFIG } from './config.js';
 //   change. Snowmen only in front (25 degrees to each side), at most 4
 //   per round, no flashes, no floating points, no bonuses or record.
 //   Head aim with automatic throw, no aim arcs (js/components/head-aim.js).
+//   Starts with a big snowflake instead of a text panel, and the rounds
+//   loop with no end screen (js/components/start-flake.js, wave-director).
 // - play ("Juego"): the game as it was before profiles existed. It has
 //   no overrides on purpose, so every value comes straight from CONFIG.
 //
@@ -31,7 +33,10 @@ export var PROFILES = {
     waveBonusesEnabled: false,
     bestScoreEnabled: false,
     autoThrowEnabled: true,
-    showTrajectory: false
+    showTrajectory: false,
+    startFlakeEnabled: true,
+    endlessRounds: true,
+    landedStackingEnabled: false
   },
   play: {}
 };
