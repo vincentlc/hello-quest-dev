@@ -15,9 +15,14 @@ import { aimTargets } from '../registry/aim-targets.js';
 // Each hit gets a soft answer, never a flash: a small pop, a turn and a
 // slightly deeper ice tint, plus the usual impact sound.
 //
-// Placed once in front of the camera's horizontal facing (and set as
-// the front, see play-front.js); placed again when entering VR before
-// the first hit, since the head pose only arrives then. A profile switch
+// It never starts in the center of view, where the reticle already is
+// (it would be hit at once, with no head movement): it starts to one
+// side and, after each hit, glides to the next spot of
+// startFlakeSpots, so the player turns the head three times.
+//
+// Spots are measured from the camera's horizontal facing when shown
+// (also set as the front, see play-front.js); shown again when entering
+// VR before the first hit, since the head pose only arrives then. A profile switch
 // hides it, and shows it again if the new profile uses it.
 // ---------------------------------------------------------------------
 AFRAME.registerComponent('start-flake', {
@@ -32,6 +37,11 @@ AFRAME.registerComponent('start-flake', {
     this.spinTarget = 0;
     this.lastTime = 0;
     this.scratch = new THREE.Vector3();
+    this.origin = new THREE.Vector3();   // camera position when shown
+    this.forward = new THREE.Vector3();  // horizontal front when shown
+    this.moveFrom = new THREE.Vector3();
+    this.moveTo = new THREE.Vector3();
+    this.moveStartedAt = -Infinity;
     this.baseColor = new THREE.Color('#FFFFFF');
     this.tintColor = new THREE.Color(CONFIG.colors.startFlakeTint);
 
@@ -54,7 +64,9 @@ AFRAME.registerComponent('start-flake', {
     var self = this;
     this.target = {
       el: this.flakeEl,
-      get alive() { return self.active && !self.leaving; },
+      // Not while gliding: each hit lands on its own spot, and the
+      // automatic throw pauses during the glide.
+      get alive() { return self.active && !self.leaving && !self.isMoving(); },
       containsPoint: (pos) => this.containsPoint(pos),
       rayHit: (origin, dir, out) => this.rayHit(origin, dir, out)
     };
@@ -85,22 +97,18 @@ AFRAME.registerComponent('start-flake', {
     if (!profileValue('startFlakeEnabled')) return;
     var camera = this.el.camera;
     if (!camera) return;
-    var THREE = AFRAME.THREE;
-    var camPos = new THREE.Vector3();
-    var forward = new THREE.Vector3();
     camera.updateMatrixWorld();
-    camera.getWorldPosition(camPos);
-    camera.getWorldDirection(forward);
-    forward.y = 0;
-    if (forward.lengthSq() < 1e-4) forward.set(0, 0, -1);
-    forward.normalize();
-    PlayFront.setFromDirection(forward);
+    camera.getWorldPosition(this.origin);
+    camera.getWorldDirection(this.forward);
+    this.forward.y = 0;
+    if (this.forward.lengthSq() < 1e-4) this.forward.set(0, 0, -1);
+    this.forward.normalize();
+    PlayFront.setFromDirection(this.forward);
 
-    var obj = this.flakeEl.object3D;
-    obj.position.copy(camPos).addScaledVector(forward, CONFIG.startFlakeDistance);
-    obj.position.y = camPos.y + CONFIG.startFlakeHeightOffset;
-    obj.rotation.set(0, Math.atan2(camPos.x - obj.position.x, camPos.z - obj.position.z), 0);
-    this.baseY = obj.position.y;
+    this.spotPosition(0, this.moveTo);
+    this.moveFrom.copy(this.moveTo);
+    this.moveStartedAt = -Infinity;
+    this.placeAt(this.moveTo);
 
     this.hits = 0;
     this.leaving = false;
@@ -112,6 +120,34 @@ AFRAME.registerComponent('start-flake', {
     this.mesh.material.color.copy(this.baseColor);
     this.mesh.visible = true;
     this.active = true;
+  },
+
+  isMoving: function () {
+    return this.moveStartedAt !== -Infinity;
+  },
+
+  // World position of spot `index` of startFlakeSpots.
+  spotPosition: function (index, out) {
+    var spots = CONFIG.startFlakeSpots;
+    var spot = spots[Math.min(index, spots.length - 1)];
+    var a = spot[0] * Math.PI / 180;
+    // Right of the front, on the ground plane: (-forward.z, 0, forward.x).
+    var dx = this.forward.x * Math.cos(a) - this.forward.z * Math.sin(a);
+    var dz = this.forward.z * Math.cos(a) + this.forward.x * Math.sin(a);
+    out.set(
+      this.origin.x + dx * CONFIG.startFlakeDistance,
+      this.origin.y + spot[1],
+      this.origin.z + dz * CONFIG.startFlakeDistance
+    );
+    return out;
+  },
+
+  // Moves the flake (before the bob) and turns it to face the player.
+  placeAt: function (pos) {
+    var obj = this.flakeEl.object3D;
+    obj.position.copy(pos);
+    obj.rotation.set(0, Math.atan2(this.origin.x - pos.x, this.origin.z - pos.z), 0);
+    this.baseY = pos.y;
   },
 
   hide: function () {
@@ -152,7 +188,13 @@ AFRAME.registerComponent('start-flake', {
     if (this.hits >= CONFIG.startFlakeHits) {
       this.leaving = true;
       this.leaveStartedAt = this.lastTime;
+      return;
     }
+    // Glide to the next spot, from wherever it is now.
+    this.moveFrom.copy(this.flakeEl.object3D.position);
+    this.moveFrom.y = this.baseY;
+    this.spotPosition(this.hits, this.moveTo);
+    this.moveStartedAt = this.lastTime;
   },
 
   tick: function (time, delta) {
@@ -160,6 +202,17 @@ AFRAME.registerComponent('start-flake', {
     if (!this.active) return;
     var dt = Math.min(delta / 1000, 0.1);
     var obj = this.flakeEl.object3D;
+
+    // Glide between spots, eased in and out (smoothstep).
+    var m = (time - this.moveStartedAt) / 1000 / CONFIG.startFlakeMoveSeconds;
+    if (m >= 0 && m < 1) {
+      var e = m * m * (3 - 2 * m);
+      this.scratch.copy(this.moveFrom).lerp(this.moveTo, e);
+      this.placeAt(this.scratch);
+    } else if (m >= 1 && this.moveStartedAt !== -Infinity) {
+      this.placeAt(this.moveTo);
+      this.moveStartedAt = -Infinity;
+    }
 
     // Gentle float, and the turn of each hit eased in.
     obj.position.y = this.baseY + CONFIG.startFlakeBobAmplitude *

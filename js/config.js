@@ -34,7 +34,14 @@ export var CONFIG = {
   startFlakeHits: 3,
   startFlakeDistance: 3,        // meters in front of the player
   startFlakeSize: 1.2,          // meters wide (about 23 degrees at 3 m)
-  startFlakeHeightOffset: -0.15, // meters from eye height
+  // Where the flake sits before each hit: [degrees to the right of the
+  // front (negative = left), meters from eye height]. Never in the
+  // center of view at first, where the reticle already is (it would be
+  // hit at once with no head movement); after each hit it glides to the
+  // next spot, so three hits practice three directions. All within 25
+  // degrees of the front.
+  startFlakeSpots: [[18, -0.15], [-18, -0.15], [0, 0.25]],
+  startFlakeMoveSeconds: 0.8,   // glide time between two spots
   startFlakeHitRadiusRatio: 0.85, // hit sphere, as a share of half its width
   startFlakeBobAmplitude: 0.03, // meters, gentle float
   startFlakeBobPeriod: 3.4,     // seconds
