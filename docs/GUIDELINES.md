@@ -108,9 +108,11 @@ at the end of each phase:
 | Ending | No forced ending | 10 rounds + end screen, as today |
 
 - In-game labels are in Spanish: Care = "Curación", Play = "Juego".
-- **Switching:** in the headset, hold both grip buttons + A for 3 s; on
-  desktop, `Shift+J` or `?perfil=juego` in the URL. The same combination
-  switches back. **Every reload starts in Care.**
+- **Switching:** in the headset, hold both grip buttons + Y (left
+  controller) for 3 s; on desktop, `Shift+J` or `?perfil=juego` in the
+  URL. The same combination switches back. **Every reload starts in
+  Care.** Controller buttons: A = sound, B = adult recenter, both grips +
+  Y = profile, X free.
 - A discreet corner indicator always shows the active profile, so nobody
   uses Play with a patient by mistake.
 - In code: `js/profiles.js` holds two sets of values on top of `CONFIG`;

@@ -1,5 +1,6 @@
 import { CONFIG } from '../../config.js';
 import { lerp } from '../../core/math-utils.js';
+import { profileValue } from '../../profiles.js';
 
 // ---------------------------------------------------------------------
 // snowman-hit-reactions: per-hit squash/wobble impulse math, material
@@ -106,7 +107,7 @@ export default {
   },
 
   flashMaterials: function (time) {
-    if (!this.materials) return;
+    if (!this.materials || !profileValue('hitFlashEnabled')) return;
     this.flashUntil = time + CONFIG.hitFlashDuration * 1000;
     this.materials.forEach((m) => m.material.color.set(CONFIG.hitFlashColor));
   },

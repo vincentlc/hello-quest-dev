@@ -259,12 +259,15 @@ AFRAME.registerComponent('sound-manager', {
       this.toggleSound();
     };
     this.onControllerA = () => this.toggleSound();
+    // Profile switch: no round is running any more, so no bird calls.
+    this.onProfileChanged = () => this.changeWave(0);
 
     this.el.addEventListener('snowball-thrown', this.onSnowballThrown);
     this.el.addEventListener('snowball-hit-registered', this.onSnowballHit);
     this.el.addEventListener('snowman-hit', this.onSnowmanHit);
     this.el.addEventListener('wave-state-changed', this.onWaveStateChanged);
     window.addEventListener('keydown', this.onKeyDown);
+    this.el.addEventListener('profile-changed', this.onProfileChanged);
 
     this.onSceneLoaded = () => this.attachController();
     if (this.el.hasLoaded) this.attachController();
@@ -694,6 +697,7 @@ AFRAME.registerComponent('sound-manager', {
     this.el.removeEventListener('snowball-hit-registered', this.onSnowballHit);
     this.el.removeEventListener('snowman-hit', this.onSnowmanHit);
     this.el.removeEventListener('wave-state-changed', this.onWaveStateChanged);
+    this.el.removeEventListener('profile-changed', this.onProfileChanged);
     this.el.removeEventListener('loaded', this.onSceneLoaded);
     window.removeEventListener('keydown', this.onKeyDown);
     if (this.rightHand) this.rightHand.removeEventListener('abuttondown', this.onControllerA);

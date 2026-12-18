@@ -61,7 +61,7 @@ When to stop and adjust:
 - After C: if motion sickness is above 2 out of 10, keep the fade between
   stops instead of walking.
 
-**Current: PR 1 (stage 1 done, stage 2 in progress).**
+**Current: PR 1 (stages 1 and 2 done, in review).** Next: PR 2.
 
 ## Later steps (phases of the planning doc)
 

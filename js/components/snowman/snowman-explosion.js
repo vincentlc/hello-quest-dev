@@ -1,4 +1,5 @@
 import { CONFIG } from '../../config.js';
+import { profileValue } from '../../profiles.js';
 import { lerp, easeOutBack } from '../../core/math-utils.js';
 import { pulseHaptics } from '../../core/haptics.js';
 
@@ -270,7 +271,7 @@ export default {
 
   flashExplosionLight: function (point, time) {
     this.explosionLight.position.copy(point);
-    this.explosionLight.intensity = CONFIG.explosionFlashIntensity;
+    this.explosionLight.intensity = profileValue('explosionFlashIntensity');
     this.explosionLightUntil = time + CONFIG.explosionFlashDuration * 1000;
   },
 
@@ -278,7 +279,7 @@ export default {
     if (this.explosionLight.intensity === 0) return;
     var remaining = this.explosionLightUntil - time;
     if (remaining <= 0) { this.explosionLight.intensity = 0; return; }
-    this.explosionLight.intensity = CONFIG.explosionFlashIntensity * (remaining / (CONFIG.explosionFlashDuration * 1000));
+    this.explosionLight.intensity = profileValue('explosionFlashIntensity') * (remaining / (CONFIG.explosionFlashDuration * 1000));
   },
 
   // Pulses both hand controllers (not just one, unlike throw/hit which
@@ -375,6 +376,23 @@ export default {
     this.hitCount = 0; // deferred here from onHit so the destroyed body stays visible for the full respawnDelay
     this.destroyedCount++; // step 7's HUD will read this later
     this.el.emit('snowman-respawned');
+  },
+
+  // wave-director's reset call (profile switch): hides a managed
+  // snowman at once, whatever it was doing (standing, exploding), with
+  // no 'snowman-cleared' event -- the director frees its pool slot
+  // itself. Chunks and sparkle bursts already in the air just finish.
+  deactivateForReset: function () {
+    this.alive = false;
+    this.explosionState = 'idle';
+    this.hitCount = 0;
+    this.hitPivot.object3D.visible = false;
+    this.shadow.object3D.visible = false;
+    this.sparkles.visible = false;
+    this.hideCrackDecals();
+    this.flashUntil = undefined;
+    if (this.materials) this.materials.forEach((m) => m.material.color.copy(m.originalColor));
+    this.explosionLight.intensity = 0;
   },
 
   // wave-director's activation call (step 5 bis), for a managed entity

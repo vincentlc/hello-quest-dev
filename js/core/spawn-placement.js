@@ -1,4 +1,5 @@
 import { CONFIG } from '../config.js';
+import { profileValue } from '../profiles.js';
 
 // ---------------------------------------------------------------------
 // pickSpawnPoints: rejection-sampling spawn placement for one wave.
@@ -21,8 +22,8 @@ export function pickSpawnPoints(n, origin, forward, types) {
   if (flatForward.lengthSq() < 0.0001) flatForward.set(0, 0, -1);
   flatForward.normalize();
 
-  var arcDeg = n <= 1 ? CONFIG.waveArcNarrowDeg :
-    n >= CONFIG.waveArcFullThreshold ? CONFIG.waveArcFullDeg : CONFIG.waveArcWideDeg;
+  var arcDeg = n <= 1 ? profileValue('waveArcNarrowDeg') :
+    n >= CONFIG.waveArcFullThreshold ? profileValue('waveArcFullDeg') : profileValue('waveArcWideDeg');
   var minR = CONFIG.waveMinSpawnRadius, maxR = CONFIG.waveMaxSpawnRadius;
   var up = new THREE.Vector3(0, 1, 0);
   var points = [];

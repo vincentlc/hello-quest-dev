@@ -2,6 +2,7 @@ import { CONFIG } from '../config.js';
 import { I18N, LANG } from '../i18n.js';
 import { buildPanel, placeFacingCamera } from '../core/vr-panel.js';
 import { getControllerIconTexture } from '../core/controller-icon.js';
+import { profileName } from '../profiles.js';
 
 // ---------------------------------------------------------------------
 // welcome-screen (step 7, new): lives on <a-scene>. Shows a one-shot
@@ -30,7 +31,7 @@ AFRAME.registerComponent('welcome-screen', {
       width: CONFIG.welcomePanelWidth,
       borderColor: CONFIG.colors.crownCyan,
       subtitleMaxLines: 3, // the "Snoworld Copito" tagline, may wrap a couple times
-      bodyMaxLines: 2, // instruction and shot count
+      bodyMaxLines: 3, // instruction, shot count and active profile
       extraBottom: iconGap + iconSize + 0.08 // reserve room below the body for the controller icon
     });
     this.panel = this.built.panel;
@@ -47,6 +48,7 @@ AFRAME.registerComponent('welcome-screen', {
     this.el.addEventListener('enter-vr', () => this.refreshText());
     this.el.addEventListener('exit-vr', () => this.refreshText());
     this.el.addEventListener('snowball-thrown', () => this.onSnowballThrown());
+    this.el.addEventListener('profile-changed', () => this.reset());
 
     var attach = () => setTimeout(() => this.show(), 300);
     if (this.el.hasLoaded) attach();
@@ -68,7 +70,8 @@ AFRAME.registerComponent('welcome-screen', {
     this.built.setSubtitle(lang.welcomeSubtitle);
     this.built.setBody(
       (this.el.is('vr-mode') ? lang.instructionVR : lang.instructionDesktop) + '\n' +
-      lang.shotsProgress + ': ' + this.shotsThrown + '/' + CONFIG.welcomeShotsToStart
+      lang.shotsProgress + ': ' + this.shotsThrown + '/' + CONFIG.welcomeShotsToStart + '\n' +
+      lang.profileLine + ': ' + profileName(lang)
     );
   },
 
@@ -81,6 +84,13 @@ AFRAME.registerComponent('welcome-screen', {
       return;
     }
     this.refreshText();
+  },
+
+  // Profile switch: the new profile starts from this panel again.
+  reset: function () {
+    this.dismissed = false;
+    this.shotsThrown = 0;
+    this.show();
   },
 
   dismiss: function () {

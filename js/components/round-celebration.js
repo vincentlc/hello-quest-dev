@@ -50,8 +50,14 @@ AFRAME.registerComponent('round-celebration', {
         this.activeRound = null;
       }
     };
+    this.onProfileChanged = () => {
+      this.group.visible = false;
+      this.startedAt = null;
+      this.activeRound = null;
+    };
     this.el.addEventListener('round-cleared', this.onRoundCleared);
     this.el.addEventListener('wave-state-changed', this.onWaveStateChanged);
+    this.el.addEventListener('profile-changed', this.onProfileChanged);
   },
 
   show: function (roundNumber) {
@@ -131,6 +137,7 @@ AFRAME.registerComponent('round-celebration', {
   remove: function () {
     this.el.removeEventListener('round-cleared', this.onRoundCleared);
     this.el.removeEventListener('wave-state-changed', this.onWaveStateChanged);
+    this.el.removeEventListener('profile-changed', this.onProfileChanged);
     for (var i = 0; i < this.cubes.length; i++) {
       this.cubes[i].material.dispose();
     }
