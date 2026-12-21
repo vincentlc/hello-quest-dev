@@ -2,11 +2,14 @@ import { CONFIG } from '../config.js';
 import { DesktopAim } from '../core/desktop-aim.js';
 import { pulseHaptics } from '../core/haptics.js';
 import { copitoRegistry } from '../registry/copito-registry.js';
+import { aimTargets } from '../registry/aim-targets.js';
+import { profileValue } from '../profiles.js';
 
 // ---------------------------------------------------------------------
 // snowball-thrower: lives on <a-scene>. Owns the pooled snowball
 // entities, listens for throw input from both hands and the desktop
-// mouse, and runs the shared ballistic tick for every live snowball.
+// mouse (head-aim's automatic throws call spawn() directly), and runs
+// the shared ballistic tick for every live snowball.
 // One pool, pre-created once and reused by round-robin index, per the
 // no-create/destroy-per-throw budget.
 // ---------------------------------------------------------------------
@@ -85,7 +88,10 @@ AFRAME.registerComponent('snowball-thrower', {
     return true;
   },
 
-  spawn: function (origin, direction, source) {
+  // `velocity` is optional: head-aim passes one already solved to land
+  // on its aimed point; without it the ball leaves along `direction` at
+  // CONFIG.throwSpeed, with CONFIG.throwUpBias.
+  spawn: function (origin, direction, source, velocity) {
     var sb = this.pool[this.nextIndex];
     this.nextIndex = (this.nextIndex + 1) % this.pool.length;
 
@@ -102,8 +108,12 @@ AFRAME.registerComponent('snowball-thrower', {
     sb.el.object3D.scale.set(1, 1, 1);
     sb.el.object3D.visible = true;
 
-    sb.velocity.copy(direction).normalize().multiplyScalar(CONFIG.throwSpeed);
-    sb.velocity.y += CONFIG.throwUpBias;
+    if (velocity) {
+      sb.velocity.copy(velocity);
+    } else {
+      sb.velocity.copy(direction).normalize().multiplyScalar(CONFIG.throwSpeed);
+      sb.velocity.y += CONFIG.throwUpBias;
+    }
 
     // Step 7: end-screen.js listens for this on the scene to know when
     // to restart the run (any throw, while its post-credits freeze is
@@ -127,7 +137,7 @@ AFRAME.registerComponent('snowball-thrower', {
   land: function (sb) {
     var pos = sb.el.object3D.position;
     var unit = CONFIG.snowballRadius * CONFIG.landedSquashY; // squashed half-height
-    var base = this.findStackBase(pos);
+    var base = profileValue('landedStackingEnabled') ? this.findStackBase(pos) : null;
 
     sb.state = 'landed';
     sb.landTime = this.lastTickTime;
@@ -254,6 +264,14 @@ AFRAME.registerComponent('snowball-thrower', {
         continue;
       }
 
+      var target = this.findHitTarget(pos);
+      if (target) {
+        this.el.emit('snowball-hit-registered', { throwId: sb.throwId, source: sb.source });
+        target.el.emit('snowball-hit', { point: { x: pos.x, y: pos.y, z: pos.z } });
+        this.deactivate(sb);
+        continue;
+      }
+
       if (pos.y <= CONFIG.snowballRadius) {
         this.land(sb);
         continue;
@@ -285,6 +303,15 @@ AFRAME.registerComponent('snowball-thrower', {
       var withinHeight = pos.y >= this.scratchCopitoPos.y &&
         pos.y <= this.scratchCopitoPos.y + (CONFIG.snowmanHeight + CONFIG.hitHeightMargin) * snowman.sizeScale;
       if (horizontalDist <= CONFIG.snowballHitRadius * snowman.sizeScale && withinHeight) return snowman;
+    }
+    return null;
+  },
+
+  // Other things a snowball can hit (the start flake, see
+  // registry/aim-targets.js). Returns the first one hit, or null.
+  findHitTarget: function (pos) {
+    for (var i = 0; i < aimTargets.length; i++) {
+      if (aimTargets[i].alive && aimTargets[i].containsPoint(pos)) return aimTargets[i];
     }
     return null;
   }

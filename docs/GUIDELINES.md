@@ -62,15 +62,17 @@ at the end of each phase:
 - **Play without hands.** Never assume the patient can hold or press a
   controller (bandages, injuries, IV lines). Main input in Care: aim with
   the head (the Quest 2 does not track the eyes). A snowflake outline stays
-  in the center of view (light, thin dark edge, about 4 degrees wide,
-  semi-transparent, drawn at the distance of what is looked at). Snowballs
-  leave on their own, one every 0.5 s, and land where the outline points.
+  in the center of view (ice blue with a white core, thin dark edge, open
+  ring in the middle, about 5 degrees wide, semi-transparent, drawn at the
+  distance of what is looked at). On a target it turns a deeper blue and
+  grows slightly, without blinking. Snowballs leave on their own, one every
+  0.75 s, and land where the outline points.
   They leave from low and to the side, never in front of the face. Missing
   costs nothing.
 - **The automatic throw stops** while walking, during fades, during the
   posture recenter, and when the player looks more than 45 degrees away from
-  the front (for example, to talk to someone). The throw sound is softer than
-  in Play: it plays twice per second.
+  the front (for example, to talk to someone). The automatic throw makes no
+  throw sound (it would repeat all the time); hits still sound.
 - **Dwell select** (a ring that fills while the player keeps looking at
   something) is not used to throw. It stays an option for choices made with
   the gaze, such as the calm corner, and as a fallback if headset tests show

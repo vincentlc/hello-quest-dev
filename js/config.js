@@ -11,6 +11,46 @@ export var CONFIG = {
   waveBonusesEnabled: true,     // round, time and accuracy bonuses
   bestScoreEnabled: true,       // best score / new record on the end screen
   profileSwitchHoldSeconds: 3,  // hold both grips + Y this long to switch
+  autoThrowEnabled: false,      // head aim + automatic throw (Care only)
+  startFlakeEnabled: false,     // start with the big flake instead of the panel (Care only)
+  endlessRounds: false,         // after the last round, back to round 1 with no end screen
+
+  // Head aim and automatic throw (stage 3, js/components/head-aim.js).
+  // Active only in profiles with autoThrowEnabled.
+  autoThrowInterval: 0.75,      // seconds between two automatic throws
+  autoThrowPauseAngleDeg: 45,   // pause when the gaze is farther than this from the front
+  autoAimMaxDistance: 8,        // meters; looking at the sky aims this far
+  // Where the ball leaves, in meters from the eyes in the head's own
+  // frame: low and to the right, never in front of the face.
+  headThrowOffset: { right: 0.22, down: 0.32, forward: 0.15 },
+  reticleSizeDeg: 5,            // snowflake outline width, in degrees of view
+  reticleOpacity: 0.85,
+  reticleOnTargetScale: 1.06,   // a little bigger (and deeper blue) while on a target
+  reticleFadeSeconds: 0.2,      // fade in and out when the throw resumes or pauses
+
+  // Start flake (stage 4, js/components/start-flake.js): profiles with
+  // startFlakeEnabled start with a big snowflake in front instead of the
+  // welcome panel; startFlakeHits hits on it start the game.
+  startFlakeHits: 3,
+  startFlakeDistance: 3,        // meters in front of the player
+  startFlakeSize: 1.2,          // meters wide (about 23 degrees at 3 m)
+  // Where the flake sits before each hit: [degrees to the right of the
+  // front (negative = left), meters from eye height]. Never in the
+  // center of view at first, where the reticle already is (it would be
+  // hit at once with no head movement); after each hit it glides to the
+  // next spot, so three hits practice three directions. All within 25
+  // degrees of the front.
+  startFlakeSpots: [[18, -0.15], [-18, -0.15], [0, 0.25]],
+  startFlakeMoveSeconds: 0.8,   // glide time between two spots
+  startFlakeHitRadiusRatio: 0.85, // hit sphere, as a share of half its width
+  startFlakeBobAmplitude: 0.03, // meters, gentle float
+  startFlakeBobPeriod: 3.4,     // seconds
+  startFlakeHitPopScale: 0.1,   // extra scale at the top of a hit pop
+  startFlakeHitPopSeconds: 0.45,
+  startFlakeHitTurnDeg: 30,     // the flake turns this much on each hit
+  startFlakeLeaveScale: 1.5,    // grows to this while fading out
+  startFlakeLeaveSeconds: 0.8,
+  startFlakeVRPlaceDelayMs: 600, // wait for the head pose before placing it again
 
   // Desktop keyboard turning
   desktopTurnSpeedDegPerSec: 90,
@@ -72,6 +112,11 @@ export var CONFIG = {
   // vertically on top of it instead of overlapping at ground level.
   maxLandedSnowballs: 12,
   landedStackRadius: 0.12, // how close counts as "the same spot"
+  // Piles: a landing on an existing pile stacks on top of it. Off in
+  // Care: the automatic head throw lands again and again on the same
+  // spot, which built towers that collapsed when the oldest ball was
+  // freed. Without stacking, each ball packs flat on the ground.
+  landedStackingEnabled: true,
   landedSquashY: 0.45,  // scale.y multiplier once packed into the ground
   landedSquashXZ: 1.3,  // scale.x/z multiplier (spreads out as it flattens)
   landedSquashTime: 0.12, // seconds to ease into the squashed shape
@@ -345,6 +390,13 @@ export var CONFIG = {
     // getCrackGlowTexture) fades this color out at the edges and up to
     // white-hot at the center, so no separate dark "core" color is
     // needed anymore.
-    crackGlow: '#7DF9FF'
+    crackGlow: '#7DF9FF',
+    // Head-aim reticle (stage 3): ice blue body, white core, thin dark
+    // edge; a deeper ice blue while the gaze is on a target.
+    reticleEdge: 'rgba(8, 39, 35, 0.8)',
+    reticleIce: '#BFE0F2',
+    reticleIceOnTarget: '#8FE3F0',
+    reticleCore: '#FFFFFF',
+    startFlakeTint: '#9FE3F5' // the start flake turns toward this with each hit
   }
 };

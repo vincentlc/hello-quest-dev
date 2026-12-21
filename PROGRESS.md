@@ -1,6 +1,6 @@
 # Progress: Copito snowball demo, therapeutic version
 
-Updated 2026-12-17. Read this file first in any new session, then
+Updated 2026-12-18. Read this file first in any new session, then
 `docs/GUIDELINES.md`. Keep this file short (status, next step, lessons):
 the full build log of steps 1 to 13 is archived, unchanged, in
 `docs/history/progress_steps_1-13.md`. Read it only when touching an area it
@@ -61,7 +61,10 @@ When to stop and adjust:
 - After C: if motion sickness is above 2 out of 10, keep the fade between
   stops instead of walking.
 
-**Current: PR 1 (stages 1 and 2 done, in review).** Next: PR 2.
+**Current: PR 2 (stages 3 and 4 done, in review).** Next: headset test A
+(10 min seated), then PR 3. Chosen in PR 2 with Vincent: ice snowflake
+reticle (open ring, pointed tips, about 5 degrees), one throw every 0.75 s,
+no throw sound for the automatic throw, no pile stacking in Care.
 
 ## Later steps (phases of the planning doc)
 
@@ -146,6 +149,14 @@ numbers:
    history file ("Deviations", item 1).
 9. **Color spaces:** color maps in sRGB, data maps (roughness, normal) in
    linear. Judge colors at play distance in the headset, not up close.
+10. **Browser tests while the Claude window is hidden run at about 7 fps.**
+   Timing checks then fail for no real reason: drive the game by calling
+   the components' `tick` (or `scene.tick`) by hand with a fixed delta.
+   After editing JS, refresh the module cache (`fetch(url, {cache:
+   'reload'})` for each changed file) before reloading the page.
+11. **The automatic throw is perfectly precise:** every ball lands on the
+   same spot. Anything that reacts to "same spot" (pile stacking, decals)
+   behaves very differently from hand throws; check it under auto-throw.
 
 ## Environment facts
 

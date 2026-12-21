@@ -4,6 +4,7 @@ import { pickSpawnPoints } from '../core/spawn-placement.js';
 import { createTextPlane } from '../core/canvas-text.js';
 import { I18N, LANG } from '../i18n.js';
 import { profileValue } from '../profiles.js';
+import { PlayFront } from '../core/play-front.js';
 
 // ---------------------------------------------------------------------
 // wave-director (step 5 bis, new -- not in the original spec): lives on
@@ -173,6 +174,9 @@ AFRAME.registerComponent('wave-director', {
       camera.getWorldDirection(forward);
     }
     origin.y = 0;
+    // The round's snowmen are placed around this direction: it is also
+    // the front head-aim measures the gaze against (see play-front.js).
+    PlayFront.setFromDirection(forward);
 
     var points = pickSpawnPoints(waveCfg.count, origin, forward, waveCfg.types);
 
@@ -317,10 +321,16 @@ AFRAME.registerComponent('wave-director', {
     // the in-VR credits panel. Nothing here assumes end-screen.js is
     // actually present/listening, so this still degrades safely (game
     // just stops spawning) if that component is ever removed.
+    // Profiles with endlessRounds (Care, guideline 9) never end: after the
+    // last round they go back to round 1 and the first landscape, keeping
+    // the score, with no end screen.
     var nextIndex = this.waveIndex + 1;
     if (nextIndex >= CONFIG.creditsAfterWave) {
-      this.el.emit('game-complete', { score: this.score });
-      return;
+      if (!profileValue('endlessRounds')) {
+        this.el.emit('game-complete', { score: this.score });
+        return;
+      }
+      nextIndex = 0;
     }
     this.el.emit('round-cleared', {
       roundNumber: waveNumber,

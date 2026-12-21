@@ -29,4 +29,6 @@ import './components/round-celebration.js';
 import './components/end-screen.js';
 import './components/welcome-screen.js';
 import './components/profile-switch.js';
+import './components/head-aim.js';
+import './components/start-flake.js';
 import './components/snowman/snowman-component.js';
