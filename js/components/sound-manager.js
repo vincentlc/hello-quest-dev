@@ -271,6 +271,10 @@ AFRAME.registerComponent('sound-manager', {
     this.el.addEventListener('snowball-hit-registered', this.onSnowballHit);
     this.el.addEventListener('snowman-hit', this.onSnowmanHit);
     this.el.addEventListener('wave-state-changed', this.onWaveStateChanged);
+    this.onWalkStarted = () => this.setWindLevel(CONFIG.volume.windWalk);
+    this.onWalkFinished = () => this.setWindLevel(CONFIG.volume.wind);
+    this.el.addEventListener('walk-started', this.onWalkStarted);
+    this.el.addEventListener('walk-finished', this.onWalkFinished);
     window.addEventListener('keydown', this.onKeyDown);
     this.el.addEventListener('profile-changed', this.onProfileChanged);
     this.el.addEventListener('posture-recentered', this.onPostureRecentered);
@@ -401,6 +405,15 @@ AFRAME.registerComponent('sound-manager', {
     gain.connect(this.masterGain);
     source.start(now, Math.random() * WIND_SECONDS);
     this.windSource = source;
+    this.windGain = gain;
+  },
+
+  // Stage 7: the wind rises a little during the walk between stops.
+  setWindLevel: function (volume) {
+    if (!this.windGain) return;
+    var now = this.audioContext.currentTime;
+    this.windGain.gain.cancelScheduledValues(now);
+    this.windGain.gain.setTargetAtTime(volume, now, 0.6);
   },
 
   updateMasterGain: function () {
@@ -703,6 +716,8 @@ AFRAME.registerComponent('sound-manager', {
     this.el.removeEventListener('snowball-hit-registered', this.onSnowballHit);
     this.el.removeEventListener('snowman-hit', this.onSnowmanHit);
     this.el.removeEventListener('wave-state-changed', this.onWaveStateChanged);
+    this.el.removeEventListener('walk-started', this.onWalkStarted);
+    this.el.removeEventListener('walk-finished', this.onWalkFinished);
     this.el.removeEventListener('profile-changed', this.onProfileChanged);
     this.el.removeEventListener('posture-recentered', this.onPostureRecentered);
     this.el.removeEventListener('loaded', this.onSceneLoaded);

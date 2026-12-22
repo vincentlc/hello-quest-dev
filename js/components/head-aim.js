@@ -30,6 +30,9 @@ import { aimTargets } from '../registry/aim-targets.js';
 //   is up, during a landscape fade, during the posture recenter
 //   (posture-rig.js), and when the gaze is more than
 //   autoThrowPauseAngleDeg away from the front (js/core/play-front.js).
+// - The throw also holds, with the outline still shown, while it rests
+//   on the walk guide penguin (walk-guide.js gazeHit) with no snowman
+//   in front of it: the penguin is a friend, never a target.
 //
 // Throws go through snowball-thrower.spawn() with source 'head', so
 // hits and landed snowballs work as for any other throw (with no throw
@@ -79,6 +82,8 @@ AFRAME.registerComponent('head-aim', {
     if (end && end.active) return false;
     var landscape = this.el.components['landscape-director'];
     if (landscape && landscape.transitionStartedAt !== null) return false;
+    var walk = this.el.components['stop-walk'];
+    if (walk && walk.isWalking()) return false;
     if (this.el.is('posture-recentering')) return false;
     return PlayFront.angleFromDeg(this.gaze) <= CONFIG.autoThrowPauseAngleDeg;
   },
@@ -110,14 +115,30 @@ AFRAME.registerComponent('head-aim', {
     }
 
     this.findAimPoint();
+    var onGuide = this.checkGuide();
     this.placeReticle();
 
     if (!active) return;
+    if (onGuide) {
+      this.sinceLastThrow = 0;
+      return;
+    }
     this.sinceLastThrow += dt;
     if (this.sinceLastThrow >= CONFIG.autoThrowInterval) {
       this.sinceLastThrow -= CONFIG.autoThrowInterval;
       this.throwAtAimPoint();
     }
+  },
+
+  // True if the gaze rests on the walk guide before any snowman; the
+  // outline is then drawn on the penguin, in its plain (not target) look.
+  checkGuide: function () {
+    var guide = this.el.components['walk-guide'];
+    var d = guide ? guide.gazeHit(this.eye, this.gaze) : -1;
+    if (d <= 0 || (this.aim.onTarget && d >= this.aim.reticleDistance)) return false;
+    this.aim.onTarget = false;
+    this.aim.reticleDistance = d;
+    return true;
   },
 
   // Soft fade in and out (reticleFadeSeconds) instead of popping.

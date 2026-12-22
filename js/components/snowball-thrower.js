@@ -122,6 +122,13 @@ AFRAME.registerComponent('snowball-thrower', {
     this.el.emit('snowball-thrown', { throwId: sb.throwId, source: sb.source });
   },
 
+  // A landscape change (stage 7): the player goes back to the origin, so
+  // balls of the old landscape must not stay around.
+  clearAll: function () {
+    for (var i = 0; i < this.pool.length; i++) this.deactivate(this.pool[i]);
+    this.landed.length = 0;
+  },
+
   deactivate: function (sb) {
     sb.state = 'free';
     sb.el.object3D.visible = false;

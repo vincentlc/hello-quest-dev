@@ -9,11 +9,13 @@
 <body>
   <div id="credit">
     "Snowman" by <a href="https://sketchfab.com/alixor22" style="color:inherit">alixor22</a>,
+    licensed <a href="http://creativecommons.org/licenses/by/4.0/" style="color:inherit">CC-BY-4.0</a>;
+    "African penguin (Spheniscus demersus) Low poly" by <a href="https://sketchfab.com/majorgalah" style="color:inherit">Major</a>,
     licensed <a href="http://creativecommons.org/licenses/by/4.0/" style="color:inherit">CC-BY-4.0</a>
   </div>
   <a-scene renderer="antialias: true; colorManagement: true; foveationLevel: 1"
            fog="type: linear; color: #aab0b8; near: 4.5; far: 7.9"
-           snowball-thrower sound-manager landscape-director wave-director round-celebration end-screen welcome-screen profile-switch head-aim start-flake>
+           snowball-thrower sound-manager landscape-director stop-mounds stop-walk snowfall walk-guide wave-director round-celebration end-screen welcome-screen profile-switch head-aim start-flake>
     <!--
       antialias: smooths jagged edges, cheap enough on Quest 2 at this triangle budget.
       colorManagement: keeps colors consistent between the sRGB textures (sky photo) and
@@ -95,16 +97,19 @@
          fix it also carries. -->
     <!-- Stage 5: camera and hands live in a rig that posture-rig turns so
          the player's gaze becomes the front, seated or lying down
-         (js/components/posture-rig.js). -->
-    <a-entity id="rig" posture-rig>
-      <a-entity id="leftHand" meta-touch-controls="hand: left" controller-aim
-                trajectory-preview="source: hand"></a-entity>
-      <a-entity id="rightHand" meta-touch-controls="hand: right" controller-aim
-                trajectory-preview="source: hand"></a-entity>
+         (js/components/posture-rig.js). Stage 7: #travel carries the rig
+         forward during the walk between stops (js/components/stop-walk.js). -->
+    <a-entity id="travel">
+      <a-entity id="rig" posture-rig>
+        <a-entity id="leftHand" meta-touch-controls="hand: left" controller-aim
+                  trajectory-preview="source: hand"></a-entity>
+        <a-entity id="rightHand" meta-touch-controls="hand: right" controller-aim
+                  trajectory-preview="source: hand"></a-entity>
 
-      <a-entity camera position="0 1.6 0" look-controls
-                wasd-controls="adEnabled: false" desktop-turn
-                trajectory-preview="source: desktop" wave-hud></a-entity>
+        <a-entity camera position="0 1.6 0" look-controls
+                  wasd-controls="adEnabled: false" desktop-turn
+                  trajectory-preview="source: desktop" wave-hud></a-entity>
+      </a-entity>
     </a-entity>
   </a-scene>
 

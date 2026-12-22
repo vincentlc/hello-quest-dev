@@ -71,7 +71,9 @@ at the end of each phase:
   costs nothing.
 - **The automatic throw stops** while walking, during fades, during the
   posture recenter, and when the player looks more than 45 degrees away from
-  the front (for example, to talk to someone). The automatic throw makes no
+  the front (for example, to talk to someone). It also holds while the
+  outline rests on the walk guide (a friend, never a target); looking at
+  the guide makes it answer with a small gesture. The automatic throw makes no
   throw sound (it would repeat all the time); hits still sound.
 - **Dwell select** (a ring that fills while the player keeps looking at
   something) is not used to throw. It stays an option for choices made with
@@ -89,8 +91,9 @@ at the end of each phase:
 - **Moving through the landscape.** Short stretches between stops, never
   continuous: about 3 m in a straight line at 0.6 m/s, with a soft start and
   stop. Always toward the front, never toward where the head points. The
-  ground and objects move, not the camera. If it causes motion sickness, a
-  fade to the next stop replaces the movement.
+  far photo never moves; the ground, the snow and what stands on it pass
+  by, with the edges of view slightly darkened while walking. If it causes
+  motion sickness, a fade to the next stop replaces the movement.
 - **Brightness and color.** Limit very saturated colors and strong
   brightness; avoid visual fatigue over repeated sessions.
 - **Wide age range, no gaming experience assumed.** First minute guided
