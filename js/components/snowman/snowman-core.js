@@ -26,15 +26,21 @@ export default {
   // A managed snowman starts (and stays, between waves) hidden and
   // non-alive until the director activates it, and does not
   // self-respawn in place after exploding like a standalone one does.
+  // sizeScale: per-instance size (0 means the old rule: type 7 at
+  // CONFIG.bigSnowmanScaleMultiplier, every other type at 1). The Care
+  // stops (stage 6, js/data/stop-table.js) give small and medium
+  // snowmen different sizes so they can be told apart.
   schema: {
     hitsToExplode: { type: 'int', default: 0 },
-    managed: { default: false }
+    managed: { default: false },
+    sizeScale: { type: 'number', default: 0 }
   },
 
   init: function () {
     var el = this.el;
     this.hitsToExplode = this.data.hitsToExplode || CONFIG.hitsToExplode;
-    this.sizeScale = this.hitsToExplode === 7 ? CONFIG.bigSnowmanScaleMultiplier : 1;
+    this.sizeScale = this.data.sizeScale ||
+      (this.hitsToExplode === 7 ? CONFIG.bigSnowmanScaleMultiplier : 1);
     this.modelScale = CONFIG.copitoScale * this.sizeScale;
     this.hitPivotHeight = CONFIG.hitPivotHeight * this.sizeScale;
 

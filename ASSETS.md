@@ -15,6 +15,15 @@ Provided by the user as a CC-BY download (originally FBX + a separate glTF expor
 
 Internal in-code naming ("Copito") is kept as a project nickname only, unrelated to this asset's own title.
 
+| File | Source | Author | License |
+|---|---|---|---|
+| `assets/models/penguin/scene.gltf` + `scene.bin` + `textures/*` | [African penguin (Spheniscus demersus) Low poly](https://sketchfab.com/3d-models/african-penguin-spheniscus-demersus-low-poly-9e59070815fe451d93398e2ebdb9bb92), Sketchfab | [Major](https://sketchfab.com/majorgalah) | CC-BY-4.0 |
+
+**Required credit** (must be shown wherever this is shared, per the license):
+> This work is based on "African penguin (Spheniscus demersus) Low poly" (https://sketchfab.com/3d-models/african-penguin-spheniscus-demersus-low-poly-9e59070815fe451d93398e2ebdb9bb92) by Major (https://sketchfab.com/majorgalah) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+Approved by Vincent on 2026-12-22 as the guide for the walk between stops (Care). Downloaded by the team as the Sketchfab glTF export, unmodified; the author's `license.txt` is kept next to it. About 4,100 triangles, one skinned mesh (64 joints), 3 PBR textures at 1024x1024 (base color, metallic/roughness, normal), 8 animations (Bray, Idle, Penguin swim, Preen, Shake, Sit1, Sleep, Walk); the game is meant to use Walk and Idle only.
+
 ## Sky
 
 | File | Source | Author | License |

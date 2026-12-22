@@ -5,6 +5,8 @@ import { createTextPlane } from '../core/canvas-text.js';
 import { I18N, LANG } from '../i18n.js';
 import { profileValue } from '../profiles.js';
 import { placementDirection } from '../core/play-front.js';
+import { STOP_ROUNDS, STOP_COUNT } from '../data/stop-table.js';
+import { pickStopLayout } from '../core/stop-placement.js';
 
 // ---------------------------------------------------------------------
 // wave-director (step 5 bis, new -- not in the original spec): lives on
@@ -24,6 +26,16 @@ import { placementDirection } from '../core/play-front.js';
 // and it sidesteps having to tear down a managed instance's own
 // per-type three.js objects (chunk InstancedMeshes, burst Points,
 // explosion PointLight) that live directly on the scene's object3D.
+//
+// Profiles with stopsEnabled (Care, stage 6) walk STOP_ROUNDS
+// (data/stop-table.js) instead of the wave table: each round is one
+// group of a stop, placed by core/stop-placement.js, with mounds from
+// stop-mounds.js. A stop's second group follows after a short pause;
+// a new stop of the same landscape comes after a short walk forward
+// (stop-walk.js, stage 7; or a short fade with advanceMode 'fade'), a
+// new landscape after a fade (landscape-director's prepareForStop). The
+// HUD and the round message count stops, not groups. Play keeps the
+// wave table, as before.
 // ---------------------------------------------------------------------
 AFRAME.registerComponent('wave-director', {
   // The only per-frame work is advancing the small pool of floating
@@ -42,6 +54,9 @@ AFRAME.registerComponent('wave-director', {
     this.pools = {}; // hitsToExplode -> [{el, inUse}], see getPoolEntity
     this.nextWaveTimer = null;
     this.pendingLandscapeHandler = null;
+    this.pendingStopIndex = -1; // stop round waiting for its fade
+    this.pendingStopNewLandscape = false;
+    this.pendingStopLayout = null; // {index, layout}, placed at the black moment
     this.buildScorePopups();
 
     this.el.addEventListener('snowman-destroyed', (evt) => this.onSnowmanDestroyed(evt));
@@ -51,6 +66,11 @@ AFRAME.registerComponent('wave-director', {
     this.el.addEventListener('start-game', () => this.startFirstWave());
     this.el.addEventListener('restart-game', () => this.restart());
     this.el.addEventListener('profile-changed', () => this.resetGame());
+    this.el.addEventListener('landscape-black', (evt) => this.onLandscapeBlack(evt));
+  },
+
+  stopsActive: function () {
+    return profileValue('stopsEnabled');
   },
 
   buildScorePopups: function () {
@@ -118,14 +138,18 @@ AFRAME.registerComponent('wave-director', {
 
   // Finds a free pool entity of the given type, or grows that type's
   // pool by one if every existing one is currently in use.
-  getPoolEntity: function (type) {
-    if (!this.pools[type]) this.pools[type] = [];
-    var pool = this.pools[type];
+  // sizeScale 0 keeps the snowman's own size rule (see snowman-core.js);
+  // each type and size has its own pool, as the size is set at init.
+  getPoolEntity: function (type, sizeScale) {
+    var key = type + '@' + (sizeScale || 0);
+    if (!this.pools[key]) this.pools[key] = [];
+    var pool = this.pools[key];
     for (var i = 0; i < pool.length; i++) {
       if (!pool[i].inUse) return pool[i];
     }
     var el = document.createElement('a-entity');
-    el.setAttribute('copito', 'hitsToExplode: ' + type + '; managed: true');
+    el.setAttribute('copito', 'hitsToExplode: ' + type + '; managed: true; sizeScale: ' +
+      (sizeScale || 0));
     var entry = { el: el, inUse: false };
     el.wavePoolEntry = entry; // so onSnowmanCleared can free the right entry
     this.el.appendChild(el);
@@ -156,6 +180,10 @@ AFRAME.registerComponent('wave-director', {
   },
 
   startWave: function (index) {
+    if (this.stopsActive()) {
+      this.startStopRound(index);
+      return;
+    }
     this.waveIndex = index;
     this.waveStartAt = performance.now();
     this.waveThrows = 0;
@@ -186,14 +214,115 @@ AFRAME.registerComponent('wave-director', {
     this.waveSnowmanCount = waveCfg.count;
     for (var i = 0; i < waveCfg.count; i++) {
       var type = waveCfg.types[i % waveCfg.types.length];
-      var entry = this.getPoolEntity(type);
+      var entry = this.getPoolEntity(type, 0);
       entry.inUse = true;
+      entry.moundIndex = -1;
       this.activateEntry(entry, points[i]);
     }
 
     console.log('[wave-director] wave ' + (index + 1) + ' started: ' +
       waveCfg.count + ' snowman(s), types [' + waveCfg.types.join(',') + ']');
     this.emitState();
+  },
+
+  // Stage 6: one group of a Care stop. The layout was computed at the
+  // fade's black moment (its mounds already stand there); otherwise
+  // (first stop, second group) it is computed now and mounds rise.
+  // ahead: meters in front of the eyes to place the group from (the end
+  // of the walk that is about to start, stage 7), 0 to place it here.
+  startStopRound: function (index, ahead) {
+    this.waveIndex = index;
+    this.resetRoundCounters();
+    var round = STOP_ROUNDS[index];
+    var sizes = round.sizes.slice(0, profileValue('maxSnowmenPerRound'));
+    var layout;
+    if (this.pendingStopLayout && this.pendingStopLayout.index === index) {
+      layout = this.pendingStopLayout.layout;
+    } else {
+      layout = this.stopLayout(sizes, ahead || 0);
+      this.showMounds(layout, true);
+    }
+    this.pendingStopLayout = null;
+
+    this.aliveThisWave = sizes.length;
+    this.waveSnowmanCount = sizes.length;
+    var moundIndex = 0;
+    for (var i = 0; i < sizes.length; i++) {
+      var entry = this.getPoolEntity(sizes[i].hits, sizes[i].scale);
+      entry.inUse = true;
+      entry.moundIndex = layout[i].mound ? moundIndex++ : -1;
+      this.activateEntry(entry, layout[i]);
+    }
+    console.log('[wave-director] stop ' + round.stopNumber + ' group ' + (round.group + 1) +
+      ' started: ' + sizes.length + ' snowman(s), hits [' +
+      sizes.map((size) => size.hits).join(',') + ']');
+    this.emitState();
+  },
+
+  resetRoundCounters: function () {
+    this.waveStartAt = performance.now();
+    this.waveThrows = 0;
+    this.waveHits = 0;
+    this.waveThrowIds.clear();
+    this.waveHitIds.clear();
+    this.waveDestroyScore = 0;
+  },
+
+  stopLayout: function (sizes, ahead) {
+    var THREE = AFRAME.THREE;
+    var camera = this.el.camera;
+    var origin = new THREE.Vector3(0, 0, 0);
+    var forward = new THREE.Vector3(0, 0, -1);
+    if (camera) {
+      camera.updateMatrixWorld();
+      camera.getWorldPosition(origin);
+    }
+    placementDirection(camera, forward);
+    origin.addScaledVector(forward, ahead || 0);
+    return pickStopLayout(sizes, origin, forward);
+  },
+
+  // Shows the mounds of a layout, in layout order (see startStopRound's
+  // moundIndex). A layout with no mound leaves the others as they are,
+  // so the last mounds of a first group can finish sinking.
+  showMounds: function (layout, rise) {
+    var mounds = this.el.components['stop-mounds'];
+    if (!mounds) return;
+    var positions = layout.filter((point) => point.mound);
+    if (positions.length > 0 || !rise) mounds.show(positions, rise);
+  },
+
+  // The new stop's mounds appear while the fade is black, so they are
+  // already there, like the rest of the landscape, when it fades in.
+  // A landscape change starts from the origin again, with no snowballs
+  // from before; a fade between two stops of one
+  // landscape (advanceMode 'fade') moves the player forward at once.
+  onLandscapeBlack: function (evt) {
+    if (!this.stopsActive() || evt.detail.waveIndex !== this.pendingStopIndex) return;
+    var index = this.pendingStopIndex;
+    var walk = this.el.components['stop-walk'];
+    var walking = walk && walk.isWalking();
+    if (this.pendingStopNewLandscape) {
+      if (walking) walk.rebaseToOrigin();
+      else if (walk) walk.resetTravel();
+      var thrower = this.el.components['snowball-thrower'];
+      if (thrower) thrower.clearAll();
+    } else if (walk) {
+      walk.jump(CONFIG.walkDistance);
+    }
+    var mounds = this.el.components['stop-mounds'];
+    if (mounds) mounds.hideAll();
+    if (walking) {
+      // Walking through a landscape fade: the snowmen appear now, still
+      // in the dark, at the end of the walk.
+      this.pendingStopIndex = -1;
+      this.startStopRound(index, walk.remainingDistance());
+      return;
+    }
+    var sizes = STOP_ROUNDS[index].sizes.slice(0, profileValue('maxSnowmenPerRound'));
+    var layout = this.stopLayout(sizes);
+    this.pendingStopLayout = { index: index, layout: layout };
+    this.showMounds(layout, false);
   },
 
   // The Care profile caps how many snowmen a round shows; the first
@@ -210,6 +339,9 @@ AFRAME.registerComponent('wave-director', {
   onSnowmanDestroyed: function (evt) {
     var component = evt.target.components && evt.target.components.copito;
     if (!component) return;
+    var poolEntry = evt.target.wavePoolEntry;
+    var mounds = this.el.components['stop-mounds'];
+    if (poolEntry && poolEntry.moundIndex >= 0 && mounds) mounds.sink(poolEntry.moundIndex);
     var points = CONFIG.waveDestroyBonusPerLife * component.hitsToExplode;
     this.score += points;
     this.waveDestroyScore += points;
@@ -245,11 +377,14 @@ AFRAME.registerComponent('wave-director', {
   // polling it every frame. Kept to a single event name/shape so any
   // later display (step 7's real HUD) can reuse it without
   // wave-director needing to know who's listening.
+  // With stops, waveIndex and totalRounds count stops (a stop's second
+  // group keeps its number).
   emitState: function (announcement) {
+    var stops = this.stopsActive() && this.waveIndex >= 0;
     this.el.emit('wave-state-changed', {
-      waveIndex: this.waveIndex,
+      waveIndex: stops ? STOP_ROUNDS[this.waveIndex].stopNumber - 1 : this.waveIndex,
       score: this.score,
-      totalRounds: CONFIG.creditsAfterWave,
+      totalRounds: stops ? STOP_COUNT : CONFIG.creditsAfterWave,
       announcement: announcement || ''
     });
   },
@@ -266,6 +401,10 @@ AFRAME.registerComponent('wave-director', {
   // Wave-clear and time rewards begin at wave 5. Accuracy starts on the
   // first wave and scales with the proportion of throws that hit.
   scheduleNextWave: function () {
+    if (this.stopsActive()) {
+      this.scheduleNextStopRound();
+      return;
+    }
     var waveNumber = this.waveIndex + 1;
     var clearBonus = 0;
     var timeBonus = 0;
@@ -347,6 +486,88 @@ AFRAME.registerComponent('wave-director', {
     }, intermissionDelay * 1000);
   },
 
+  // Stage 6: after the last stop, back to the first one (no end screen,
+  // guideline 9). No bonuses in Care, so the score only adds kills.
+  scheduleNextStopRound: function () {
+    var current = STOP_ROUNDS[this.waveIndex];
+    var nextIndex = (this.waveIndex + 1) % STOP_ROUNDS.length;
+    var next = STOP_ROUNDS[nextIndex];
+    console.log('[wave-director] stop ' + current.stopNumber + ' group ' + (current.group + 1) +
+      ' cleared, score ' + Math.round(this.score));
+    this.emitState();
+
+    if (next.stopNumber === current.stopNumber) {
+      // Second group of the same stop: same place, no fade, no message.
+      this.nextWaveTimer = setTimeout(() => {
+        this.nextWaveTimer = null;
+        this.startWave(nextIndex);
+      }, CONFIG.stopGroupDelay * 1000);
+      return;
+    }
+
+    this.el.emit('round-cleared', { roundNumber: current.stopNumber, totalRounds: STOP_COUNT });
+    var walk = this.el.components['stop-walk'];
+    if (walk && next.landscape === current.landscape && CONFIG.advanceMode === 'glide') {
+      // Walk to the next stop. Its snowmen and mounds appear once the
+      // walk is underway (walkSpawnAtRatio of its time), placed at the
+      // end of the walk, still in the fog, and come out of it as the
+      // player gets closer. The automatic throw waits until the walk
+      // ends (head-aim). landscapeFadeDelay leaves the round message
+      // readable first.
+      this.nextWaveTimer = setTimeout(() => {
+        walk.walk(CONFIG.walkDistance);
+        this.nextWaveTimer = setTimeout(() => {
+          this.nextWaveTimer = null;
+          this.startStopRound(nextIndex, walk.remainingDistance());
+        }, walk.walkDuration * CONFIG.walkSpawnAtRatio * 1000);
+      }, CONFIG.landscapeFadeDelay);
+      return;
+    }
+    var landscape = this.el.components['landscape-director'];
+    if (!landscape) {
+      this.nextWaveTimer = setTimeout(() => {
+        this.nextWaveTimer = null;
+        this.startWave(nextIndex);
+      }, CONFIG.landscapeFadeDelay);
+      return;
+    }
+    this.pendingStopIndex = nextIndex;
+    this.pendingStopNewLandscape = next.landscape !== current.landscape;
+    if (walk && CONFIG.advanceMode === 'glide') {
+      // A new landscape: walk through the fade, so it feels like
+      // arriving somewhere else. The fade starts walkFadeStartSeconds
+      // into the walk; at its black moment the new landscape is applied,
+      // the travel is moved back so the walk ends at the origin, and the
+      // next snowmen are placed (onLandscapeBlack). The walk goes on
+      // while the new landscape fades in.
+      // Safety net: if the stop did not start at the black moment, it
+      // starts once the new landscape has faded in.
+      this.pendingLandscapeHandler = () => {
+        this.pendingLandscapeHandler = null;
+        this.pendingStopIndex = -1;
+        if (this.waveIndex === nextIndex) return;
+        console.warn('[wave-director] stop ' + next.stopNumber + ' did not start at the black moment');
+        this.startStopRound(nextIndex, walk.isWalking() ? walk.remainingDistance() : 0);
+      };
+      this.el.addEventListener('landscape-changed', this.pendingLandscapeHandler, { once: true });
+      this.nextWaveTimer = setTimeout(() => {
+        this.nextWaveTimer = null;
+        walk.walk(CONFIG.walkDistance);
+        landscape.prepareForStop(next.landscape, next.stop, nextIndex,
+          CONFIG.walkFadeStartSeconds * 1000);
+      }, CONFIG.landscapeFadeDelay);
+      return;
+    }
+    this.pendingLandscapeHandler = () => {
+      this.pendingLandscapeHandler = null;
+      this.pendingStopIndex = -1;
+      this.startWave(nextIndex);
+    };
+    this.el.addEventListener('landscape-changed', this.pendingLandscapeHandler, { once: true });
+    // landscapeFadeDelay leaves the round message readable before the fade.
+    landscape.prepareForStop(next.landscape, next.stop, nextIndex, CONFIG.landscapeFadeDelay);
+  },
+
   // Snowmen of a round that changes landscape only appear after the new
   // landscape has faded in, never before the swap.
   startWaveWhenLandscapeReady: function (index) {
@@ -380,8 +601,12 @@ AFRAME.registerComponent('wave-director', {
       this.el.removeEventListener('landscape-changed', this.pendingLandscapeHandler);
       this.pendingLandscapeHandler = null;
     }
-    Object.keys(this.pools).forEach((type) => {
-      this.pools[type].forEach((entry) => {
+    var mounds = this.el.components['stop-mounds'];
+    if (mounds) mounds.hideAll();
+    this.pendingStopIndex = -1;
+    this.pendingStopLayout = null;
+    Object.keys(this.pools).forEach((key) => {
+      this.pools[key].forEach((entry) => {
         var copito = entry.el.components.copito;
         if (copito) copito.deactivateForReset();
         entry.inUse = false;

@@ -27,6 +27,74 @@ export var CONFIG = {
   postureMessageDistance: 1.2,  // meters, "look straight ahead" text in front of the eyes
   postureMessageFadeSeconds: 0.3,
 
+  // Stops (stage 6, js/data/stop-table.js, js/core/stop-placement.js).
+  // Active only in profiles with stopsEnabled (Care).
+  stopsEnabled: false,
+  stopFieldHalfDeg: 25,         // every snowman center within this of the front
+  stopEdgeMarginDeg: 2.5,       // when bodies cannot fit, centers stay this far inside it
+  snowmanBodyHalfWidth: 0.48,   // meters at size 1, measured on the model (arms reach 0.85)
+  stopMinSeparationDeg: 9,      // between two snowman centers
+  stopMaxSeparationDeg: 16,     // small groups stay close to the front
+  stopMidDistance: 4.2,         // groups of 1 to 3, meters from the eyes...
+  stopMidDistanceSpread: 0.35,  // ...alternating this much nearer and farther
+  stopNearDistance: 3.6,        // groups of 4 or more: near row (smaller snowmen)...
+  stopFarDistance: 6,           // ...far row (larger snowmen), on mounds
+  stopBigDistance: 6.3,         // big snowmen, never nearer than 6 m
+  stopMoundMinGroup: 4,         // groups this big put their far row on mounds
+  moundRadius: 0.85,            // meters
+  moundHeight: 0.4,             // meters; the snowman stands on top
+  moundGrowSeconds: 0.6,        // rises with its snowman
+  moundSinkSeconds: 1.2,        // flattens after its snowman explodes
+  stopGroupDelay: 1.2,          // seconds before a stop's second group appears
+  // Fade between two stops of the same landscape (ms); a landscape change
+  // keeps landscape-director's longer fade.
+  stopFadeOutMs: 300,
+  stopFadeHoldMs: 150,
+  stopFadeInMs: 600,
+  // The far photo turns this much (degrees, added to the landscape's own
+  // rotation) at each stop of a landscape, so each stop looks new.
+  // Only in 'fade' mode: a glide never turns the photo.
+  stopSkyYawOffsetsDeg: [0, 20, -20],
+
+  // Walk between the stops of a landscape (stage 7, js/components/stop-walk.js).
+  // 'glide': the player moves forward, with a soft start and stop and a
+  // dark vignette at the edges of view. 'fade': short fade instead, if
+  // the glide causes motion sickness (more than 2 out of 10). A
+  // landscape change fades; in 'glide' the player keeps walking through
+  // the fade, so it feels like arriving somewhere else.
+  advanceMode: 'glide',
+  walkDistance: 3,              // meters, always toward the front
+  walkSpeed: 0.6,               // m/s at full speed (a slow walk)
+  walkRampSeconds: 1,           // soft start and soft stop
+  walkSpawnAtRatio: 0.3,        // the next snowmen appear this far into the walk (time)
+  walkFadeStartSeconds: 2,      // landscape change: the fade starts this far into the walk
+  walkVignetteOpacity: 0.6,     // edges of view while walking (0 = off)
+  walkVignetteClearRatio: 0.36, // clear up to about 30 degrees from the center
+  walkVignetteFadeSeconds: 0.5,
+
+  // Walk guide (stage 7, js/components/walk-guide.js): a penguin that
+  // walks ahead of the player between stops and waits to the side at
+  // each stop, out of the snowmen's field. Care only.
+  guideModel: 'assets/models/penguin/scene.gltf',
+  guideHeight: 0.7,             // meters, like a real penguin of this kind
+  guideWalkOffset: { right: 0, ahead: 2.4 },  // meters from the eyes, while walking
+  guideStopOffset: { right: 1.0, ahead: 1.6 }, // at a stop: 1.9 m away, 32 degrees to the right
+  guideMoveSeconds: 0.9,        // smoothing when it changes place or facing
+  guideModelYawDeg: 0,          // turn that makes the model face +Z (its own front)
+  guideCrossFadeSeconds: 0.4,   // between its Walk and Idle animations
+  guideWalkTimeScale: 1,
+  guideLookRadius: 0.3,         // meters: the outline counts as "on the penguin" inside this
+  guideReactLookSeconds: 1.0,   // looking at it this long starts a gesture
+  guideReactCooldownSeconds: 6, // at most one gesture this often
+  guideGestures: ['shake', 'preen', 'bray'], // clip names in the model, played in turn
+
+  // Falling snow (stage 7, js/components/snowfall.js), around the player.
+  snowfallCount: 450,
+  snowfallSpeed: 0.35,          // m/s, slow, no gusts
+  snowfallSize: 0.045,          // meters
+  snowfallHalfWidth: 8,         // meters around the player
+  snowfallHeight: 7,
+
   // Head aim and automatic throw (stage 3, js/components/head-aim.js).
   // Active only in profiles with autoThrowEnabled.
   autoThrowInterval: 0.75,      // seconds between two automatic throws
@@ -373,7 +441,8 @@ export var CONFIG = {
     explosion: 0.26,
     footstep: 0.13,
     forestBird: 0.5,
-    wind: 0.025
+    wind: 0.025,
+    windWalk: 0.07              // the wind rises a little while walking (Care)
   },
 
   // Haptic pulses: [intensity 0 to 1, duration ms] (step 6)

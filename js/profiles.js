@@ -5,14 +5,16 @@ import { CONFIG } from './config.js';
 // CONFIG (see docs/GUIDELINES.md, section 4).
 //
 // - care ("Curación", the default): the profile meant for a dressing
-//   change. Snowmen only in front (25 degrees to each side), at most 4
+//   change. Snowmen only in front (25 degrees to each side), at most 6
 //   per round, no flashes, no floating points, no bonuses or record.
 //   Head aim with automatic throw, no aim arcs (js/components/head-aim.js).
 //   Starts with a big snowflake instead of a text panel, and the rounds
 //   loop with no end screen (js/components/start-flake.js, wave-director).
 //   Posture recenter for seated, reclined or lying down players
 //   (js/components/posture-rig.js): everything is placed toward the
-//   rig's front, not toward the gaze.
+//   rig's front, not toward the gaze. Rounds are the stops of
+//   js/data/stop-table.js (2 to 6 snowmen of three sizes, some on
+//   mounds), with a short fade between stops.
 // - play ("Juego"): the game as it was before profiles existed. It has
 //   no overrides on purpose, so every value comes straight from CONFIG.
 //
@@ -29,7 +31,7 @@ export var PROFILES = {
     waveArcNarrowDeg: 50,
     waveArcWideDeg: 50,
     waveArcFullDeg: 50,
-    maxSnowmenPerRound: 4,
+    maxSnowmenPerRound: 6,
     explosionFlashIntensity: 0,
     hitFlashEnabled: false,
     scorePopupsEnabled: false,
@@ -40,7 +42,8 @@ export var PROFILES = {
     startFlakeEnabled: true,
     endlessRounds: true,
     landedStackingEnabled: false,
-    postureRecenterEnabled: true
+    postureRecenterEnabled: true,
+    stopsEnabled: true
   },
   play: {}
 };

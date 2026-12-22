@@ -34,9 +34,9 @@ AFRAME.registerComponent('landscape-director', {
     }
 
     this.currentLandscapeIndex = 0;
-    this.fadeOutDuration = 500;
-    this.blackHoldDuration = 200;
-    this.fadeInDuration = 950;
+    this.currentSkyYawOffset = 0;
+    this.pendingSkyYawOffset = null;
+    this.setFadeDurations(500, 200, 950);
     this.transitionStartedAt = null;
     this.pendingLandscapeIndex = null;
     this.delayedStart = null;
@@ -60,6 +60,12 @@ AFRAME.registerComponent('landscape-director', {
     return landscapeIndex;
   },
 
+  setFadeDurations: function (outMs, holdMs, inMs) {
+    this.fadeOutDuration = outMs;
+    this.blackHoldDuration = holdMs;
+    this.fadeInDuration = inMs;
+  },
+
   isTransitioning: function () {
     return this.delayedStart !== null || this.transitionStartedAt !== null;
   },
@@ -81,12 +87,37 @@ AFRAME.registerComponent('landscape-director', {
 
     this.pendingLandscapeIndex = landscapeIndex;
     this.transitionWaveIndex = waveIndex;
+    this.setFadeDurations(500, 200, 950);
+    this.startFadeAfter(delayMs);
+    return true;
+  },
+
+  // Care stops (stage 6): always fades, after delayMs. Between two stops
+  // of the same landscape the fade is short (CONFIG.stopFade*) and only
+  // turns the far photo by stopSkyYawOffsetsDeg[stop]; a landscape
+  // change keeps the longer fade. Emits 'landscape-black' at the dark
+  // moment (wave-director places the new stop's mounds then) and
+  // 'landscape-changed' once faded in, like prepareForWave.
+  prepareForStop: function (landscapeIndex, stopInLandscape, roundIndex, delayMs) {
+    var offsets = CONFIG.stopSkyYawOffsetsDeg;
+    this.pendingLandscapeIndex = landscapeIndex;
+    this.pendingSkyYawOffset = offsets[stopInLandscape % offsets.length];
+    this.transitionWaveIndex = roundIndex;
+    if (landscapeIndex === this.currentLandscapeIndex) {
+      this.setFadeDurations(CONFIG.stopFadeOutMs, CONFIG.stopFadeHoldMs, CONFIG.stopFadeInMs);
+    } else {
+      this.setFadeDurations(500, 200, 950);
+    }
+    this.startFadeAfter(delayMs);
+  },
+
+  startFadeAfter: function (delayMs) {
+    if (this.delayedStart !== null) clearTimeout(this.delayedStart);
     this.delayedStart = setTimeout(() => {
       this.delayedStart = null;
       this.transitionStartedAt = performance.now();
       if (this.fadeOverlay) this.fadeOverlay.visible = true;
     }, delayMs || 0);
-    return true;
   },
 
   createFadeOverlay: function () {
@@ -121,9 +152,13 @@ AFRAME.registerComponent('landscape-director', {
 
     this.fadeMaterial.opacity = 1;
     if (this.pendingLandscapeIndex !== null) {
-      this.applyLandscape(CONFIG.landscapes[this.pendingLandscapeIndex]);
+      var yaw = this.pendingSkyYawOffset !== null ? this.pendingSkyYawOffset : 0;
+      this.applyLandscape(CONFIG.landscapes[this.pendingLandscapeIndex], yaw);
       this.currentLandscapeIndex = this.pendingLandscapeIndex;
+      this.currentSkyYawOffset = yaw;
       this.pendingLandscapeIndex = null;
+      this.pendingSkyYawOffset = null;
+      this.el.emit('landscape-black', { waveIndex: this.transitionWaveIndex });
     }
 
     var fadeInElapsed = elapsed - this.fadeOutDuration;
@@ -154,17 +189,21 @@ AFRAME.registerComponent('landscape-director', {
     }
     this.transitionStartedAt = null;
     this.pendingLandscapeIndex = null;
+    this.pendingSkyYawOffset = null;
     if (this.fadeOverlay) {
       this.fadeMaterial.opacity = 0;
       this.fadeOverlay.visible = false;
     }
-    if (this.currentLandscapeIndex !== 0) {
-      this.applyLandscape(CONFIG.landscapes[0]);
+    if (this.currentLandscapeIndex !== 0 || this.currentSkyYawOffset !== 0) {
+      this.applyLandscape(CONFIG.landscapes[0], 0);
       this.currentLandscapeIndex = 0;
+      this.currentSkyYawOffset = 0;
     }
   },
 
-  applyLandscape: function (landscape) {
+  // skyYawOffset: degrees added to the landscape's own rotation (Care
+  // stops turn the far photo a little at each stop).
+  applyLandscape: function (landscape, skyYawOffset) {
     var sky = this.el.querySelector('a-sky');
     var ground = this.el.querySelector('a-circle');
     var skyAsset = document.querySelector(landscape.skyAsset);
@@ -178,7 +217,9 @@ AFRAME.registerComponent('landscape-director', {
     }
 
     sky.setAttribute('src', landscape.skyAsset);
-    sky.setAttribute('rotation', landscape.rotation);
+    var rotation = landscape.rotation.split(' ').map(Number);
+    rotation[1] += skyYawOffset || 0;
+    sky.setAttribute('rotation', rotation.join(' '));
     ground.setAttribute('material', 'src', landscape.groundAsset);
     this.el.setAttribute('fog', landscape.fog);
   },

@@ -1,6 +1,6 @@
 # Progress: Copito snowball demo, therapeutic version
 
-Updated 2026-12-22. Read this file first in any new session, then
+Updated 2026-12-22 (PR 4). Read this file first in any new session, then
 `docs/GUIDELINES.md`. Keep this file short (status, next step, lessons):
 the full build log of steps 1 to 13 is archived, unchanged, in
 `docs/history/progress_steps_1-13.md`. Read it only when touching an area it
@@ -72,15 +72,62 @@ When to stop and adjust:
   stops (`advanceMode: 'fade'`) with the near layer; if fps drop, go back
   to 4K photos first, then fewer trees.
 
-**Current: PR 3, stage 5 done in the browser; headset test B (10 min
-lying down) to do.** PR 2 merged (#19); headset test A (10 min seated)
-still to report. Chosen in PR 3 with Vincent: Care only (Play keeps its
-real height and facing); the head must stay still 2 s (5 degrees of
-tolerance, a starting point, may need longer); B during a round keeps the
-snowmen where they are; R on desktop does what B does, for tests (look up
-with the mouse, then R, acts like lying down). Chosen in PR 2 with Vincent: ice snowflake
-reticle (open ring, pointed tips, about 5 degrees), one throw every 0.75 s,
-no throw sound for the automatic throw, no pile stacking in Care.
+**Current: branch `vincent/care-4-stops` holds stages 6 and 7 (stops and
+walk) together, in one PR (opened 2026-12-22 at Vincent's request); headset
+tests C and D (stops, walk, penguin) still to report before merging.**
+Reason (2026-12-22, Vincent's browser test of stage 6 alone): with only
+fades between stops it felt like staying in the same place. PR 3 merged
+(#20); headset test B passed (2026-12-22: lying down and the recenter
+work well). Headset test A (10 min seated) still to report.
+Done in the browser (no commit yet):
+- Stage 6: stops table by hand, no randomness (`js/data/stop-table.js`);
+  a stop's second group is a sub-stop (same place, no fade, no round
+  message); three sizes; mounds; group of 6 = 9 degree separation wins
+  (centers at 22.5, outer bodies to 28.6), every other group fits its
+  bodies within 25 degrees; raycasts show at least 96% of every snowman
+  visible, pines included.
+- Stage 7 (first part): 3 m walk at 0.6 m/s with soft start and stop (6 s)
+  between stops of a landscape (`js/components/stop-walk.js`: #travel
+  carries the rig, the ground disc and the far photo follow it, so they
+  never move relative to the eyes); dark vignette while walking; throw
+  paused while walking; the next stop's snowmen appear once the walk is
+  underway (30% of its time, Vincent's call), out of the fog; slow
+  falling snow (`snowfall.js`); footsteps (existing) and a rising wind.
+  Landscape changes: the player keeps walking through the fade (Vincent's
+  idea, feels like arriving somewhere else); at black the new landscape
+  is applied, the travel shifts so the walk ends at the origin, and the
+  next snowmen are placed. Pines and rocks
+  built in code were tried and removed: Vincent found them ugly next to
+  the photo (do not retry low-poly shapes next to the 360 photos).
+  `CONFIG.advanceMode = 'fade'` keeps the PR 4 behaviour. Snowballs and
+  chunks sink into mounds (accepted).
+- Walk guide (`walk-guide.js`): the CC-BY penguin approved by Vincent
+  (`assets/models/penguin/`, in `ASSETS.md`, credit in the page's
+  #credit). Walks ahead in the center while walking (Walk), waits 1.9 m
+  away, 32 degrees to the right at a stop facing the player (Idle,
+  closer at Vincent's request), never covers a snowman (raycasts: 0%
+  covered by the penguin). It is a friend, never a target: the automatic
+  throw holds while the outline rests on it, and looking at it for 1 s
+  makes it answer with one of its own gestures (shake, preen, bray; no
+  sound; at most every 6 s).
+- Vincent's first test of the walk: a stop never started after a
+  landscape fade (his browser ran an old cached `stop-walk.js`). Safety
+  net added: if the black moment fails, the stop starts once the fade
+  ends. 6 snowmen + penguin
+  = 50 draw calls, 67,600 triangles per eye.
+- Known gaps: the in-headset credits only show on Play's end screen
+  (Care has none, already true for the snowman); the mirrored ground
+  tile shows a kaleidoscope pattern near the feet; snowmen appear with
+  no entry animation (the fog softens it).
+- Next: Vincent tests in the headset (motion sickness out of 10, does it
+  feel like walking, the penguin's stride against the walk speed,
+  `guideWalkTimeScale`). 8K photos not started. When validated, split
+  the branch into two PRs (stops, then walk) if it is too big to review.
+Chosen in PR 3 with Vincent: Care only (Play keeps its real height and
+facing); the head must stay still 2 s (5 degrees of tolerance); B during
+a round keeps the snowmen where they are; R on desktop does what B does.
+Chosen in PR 2: ice snowflake reticle, one throw every 0.75 s, no throw
+sound for the automatic throw, no pile stacking in Care.
 
 ## Later steps (phases of the planning doc)
 
@@ -178,6 +225,17 @@ numbers:
    inside the camera entity), not on the entity. To know where the head
    points relative to the posture rig, read world matrices (rig inverse
    times camera), as `posture-rig.js` does, never the entity's rotation.
+13. **The snowman model is 1.7 m wide with its arms, about 1 m across the
+   body** (at size 1). "Hidden" and "within 25 degrees" are judged on the
+   body (`CONFIG.snowmanBodyHalfWidth`); check hiding with raycasts from
+   the eyes to the model's vertices, not by eye on a desktop screenshot.
+14. **Long browser checks (a full loop with walks) outlast one script
+   call** while the pane is hidden. Start them as a background async
+   function that writes results to `window`, then read them in later calls.
+15. **A-Frame reserves some component names**: a method called `play`
+   (or `pause`, `tick`, `update`, `init`, `remove`) is a lifecycle hook,
+   and fields such as `state` may be overwritten. Use other names
+   (`setAnimation`, `animState`); check animation times advance.
 
 ## Environment facts
 
@@ -185,7 +243,10 @@ numbers:
   `index.html` is a thin shell; code lives in `js/` (`config.js`, `i18n.js`,
   `core/`, `data/`, `registry/`, `components/`, one component per file).
 - Local server: `python3 -m http.server 8080` at the repo root (also
-  `.claude/launch.json`, config `snowman-demo`).
+  `.claude/launch.json`, config `snowman-demo`). It lets the browser keep
+  old copies of the JS files: after pulling changes, reload with
+  Ctrl+Shift+R (or DevTools open with "Disable cache"), on desktop and in
+  the Quest browser.
 - Quest over USB: `adb reverse tcp:8080 tcp:8080`, then
   `http://localhost:8080` in the Quest browser (`localhost` is a secure
   origin, a LAN IP is not). Debug with `chrome://inspect/#devices`.
