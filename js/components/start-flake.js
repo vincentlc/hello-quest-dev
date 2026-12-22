@@ -1,6 +1,6 @@
 import { CONFIG } from '../config.js';
 import { profileValue } from '../profiles.js';
-import { PlayFront } from '../core/play-front.js';
+import { placementDirection } from '../core/play-front.js';
 import { getStartFlakeTexture } from '../core/textures.js';
 import { aimTargets } from '../registry/aim-targets.js';
 
@@ -20,10 +20,11 @@ import { aimTargets } from '../registry/aim-targets.js';
 // side and, after each hit, glides to the next spot of
 // startFlakeSpots, so the player turns the head three times.
 //
-// Spots are measured from the camera's horizontal facing when shown
-// (also set as the front, see play-front.js); shown again when entering
-// VR before the first hit, since the head pose only arrives then. A profile switch
-// hides it, and shows it again if the new profile uses it.
+// Spots are measured from the front (play-front.js) and the eyes when
+// shown. Before the game starts, a posture recenter (posture-rig.js)
+// hides it and shows it again, from its first spot, once the recenter
+// is done: entering VR, or the headset passing to the player. A profile
+// switch hides it, and shows it again if the new profile uses it.
 // ---------------------------------------------------------------------
 AFRAME.registerComponent('start-flake', {
   init: function () {
@@ -77,16 +78,16 @@ AFRAME.registerComponent('start-flake', {
       this.hide();
       this.show();
     };
-    this.onEnterVR = () => {
-      if (this.vrTimer) clearTimeout(this.vrTimer);
-      this.vrTimer = setTimeout(() => {
-        this.vrTimer = null;
-        if (this.active && !this.leaving && this.hits === 0) this.show();
-      }, CONFIG.startFlakeVRPlaceDelayMs);
+    this.onRecenterStart = () => {
+      if (this.beforeGame()) this.hide();
+    };
+    this.onRecentered = () => {
+      if (this.beforeGame()) this.show();
     };
     this.flakeEl.addEventListener('snowball-hit', this.onHit);
     this.el.addEventListener('profile-changed', this.onProfileChanged);
-    this.el.addEventListener('enter-vr', this.onEnterVR);
+    this.el.addEventListener('posture-recenter-start', this.onRecenterStart);
+    this.el.addEventListener('posture-recentered', this.onRecentered);
 
     var attach = () => { this.loadTimer = setTimeout(() => this.show(), 300); };
     if (this.el.hasLoaded) attach();
@@ -95,15 +96,14 @@ AFRAME.registerComponent('start-flake', {
 
   show: function () {
     if (!profileValue('startFlakeEnabled')) return;
+    // During a posture recenter the front is not known yet: it is shown
+    // when the recenter ends ('posture-recentered').
+    if (this.el.is('posture-recentering')) return;
     var camera = this.el.camera;
     if (!camera) return;
     camera.updateMatrixWorld();
     camera.getWorldPosition(this.origin);
-    camera.getWorldDirection(this.forward);
-    this.forward.y = 0;
-    if (this.forward.lengthSq() < 1e-4) this.forward.set(0, 0, -1);
-    this.forward.normalize();
-    PlayFront.setFromDirection(this.forward);
+    placementDirection(camera, this.forward);
 
     this.spotPosition(0, this.moveTo);
     this.moveFrom.copy(this.moveTo);
@@ -120,6 +120,14 @@ AFRAME.registerComponent('start-flake', {
     this.mesh.material.color.copy(this.baseColor);
     this.mesh.visible = true;
     this.active = true;
+  },
+
+  // The flake belongs to the time before the game: not leaving (its
+  // last hit already counted) and no round started yet.
+  beforeGame: function () {
+    if (!profileValue('startFlakeEnabled') || this.leaving) return false;
+    var waves = this.el.components['wave-director'];
+    return !(waves && waves.gameStarted);
   },
 
   isMoving: function () {
@@ -241,12 +249,12 @@ AFRAME.registerComponent('start-flake', {
 
   remove: function () {
     clearTimeout(this.loadTimer);
-    clearTimeout(this.vrTimer);
     var i = aimTargets.indexOf(this.target);
     if (i !== -1) aimTargets.splice(i, 1);
     this.flakeEl.removeEventListener('snowball-hit', this.onHit);
     this.el.removeEventListener('profile-changed', this.onProfileChanged);
-    this.el.removeEventListener('enter-vr', this.onEnterVR);
+    this.el.removeEventListener('posture-recenter-start', this.onRecenterStart);
+    this.el.removeEventListener('posture-recentered', this.onRecentered);
     this.mesh.geometry.dispose();
     this.mesh.material.dispose();
   }

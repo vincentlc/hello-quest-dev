@@ -264,6 +264,8 @@ AFRAME.registerComponent('sound-manager', {
     this.onControllerA = () => this.toggleSound();
     // Profile switch: no round is running any more, so no bird calls.
     this.onProfileChanged = () => this.changeWave(0);
+    // A posture recenter moves the rig at once: not a step in the snow.
+    this.onPostureRecentered = () => { this.hasFootstepPosition = false; };
 
     this.el.addEventListener('snowball-thrown', this.onSnowballThrown);
     this.el.addEventListener('snowball-hit-registered', this.onSnowballHit);
@@ -271,6 +273,7 @@ AFRAME.registerComponent('sound-manager', {
     this.el.addEventListener('wave-state-changed', this.onWaveStateChanged);
     window.addEventListener('keydown', this.onKeyDown);
     this.el.addEventListener('profile-changed', this.onProfileChanged);
+    this.el.addEventListener('posture-recentered', this.onPostureRecentered);
 
     this.onSceneLoaded = () => this.attachController();
     if (this.el.hasLoaded) this.attachController();
@@ -701,6 +704,7 @@ AFRAME.registerComponent('sound-manager', {
     this.el.removeEventListener('snowman-hit', this.onSnowmanHit);
     this.el.removeEventListener('wave-state-changed', this.onWaveStateChanged);
     this.el.removeEventListener('profile-changed', this.onProfileChanged);
+    this.el.removeEventListener('posture-recentered', this.onPostureRecentered);
     this.el.removeEventListener('loaded', this.onSceneLoaded);
     window.removeEventListener('keydown', this.onKeyDown);
     if (this.rightHand) this.rightHand.removeEventListener('abuttondown', this.onControllerA);

@@ -10,6 +10,9 @@ import { CONFIG } from './config.js';
 //   Head aim with automatic throw, no aim arcs (js/components/head-aim.js).
 //   Starts with a big snowflake instead of a text panel, and the rounds
 //   loop with no end screen (js/components/start-flake.js, wave-director).
+//   Posture recenter for seated, reclined or lying down players
+//   (js/components/posture-rig.js): everything is placed toward the
+//   rig's front, not toward the gaze.
 // - play ("Juego"): the game as it was before profiles existed. It has
 //   no overrides on purpose, so every value comes straight from CONFIG.
 //
@@ -36,7 +39,8 @@ export var PROFILES = {
     showTrajectory: false,
     startFlakeEnabled: true,
     endlessRounds: true,
-    landedStackingEnabled: false
+    landedStackingEnabled: false,
+    postureRecenterEnabled: true
   },
   play: {}
 };

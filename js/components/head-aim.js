@@ -27,7 +27,8 @@ import { aimTargets } from '../registry/aim-targets.js';
 // - The throw pauses, and the outline fades out, when the profile has
 //   no automatic throw, when neither a round nor the start flake is
 //   running, while the end panel
-//   is up, during a landscape fade, and when the gaze is more than
+//   is up, during a landscape fade, during the posture recenter
+//   (posture-rig.js), and when the gaze is more than
 //   autoThrowPauseAngleDeg away from the front (js/core/play-front.js).
 //
 // Throws go through snowball-thrower.spawn() with source 'head', so
@@ -78,6 +79,7 @@ AFRAME.registerComponent('head-aim', {
     if (end && end.active) return false;
     var landscape = this.el.components['landscape-director'];
     if (landscape && landscape.transitionStartedAt !== null) return false;
+    if (this.el.is('posture-recentering')) return false;
     return PlayFront.angleFromDeg(this.gaze) <= CONFIG.autoThrowPauseAngleDeg;
   },
 

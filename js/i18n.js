@@ -49,7 +49,8 @@ export var I18N = {
     unmuteSoundHint: 'Presiona A para activar el sonido',
     profileCare: 'Curación',
     profilePlay: 'Juego',
-    profileLine: 'Perfil'
+    profileLine: 'Perfil',
+    postureLookAhead: 'Mira al frente sin moverte'
   },
   en: {
     instructionVR: 'Pull trigger 3 times to start',
@@ -91,7 +92,8 @@ export var I18N = {
     unmuteSoundHint: 'Press A to turn sound on',
     profileCare: 'Care',
     profilePlay: 'Play',
-    profileLine: 'Profile'
+    profileLine: 'Profile',
+    postureLookAhead: 'Look straight ahead and keep still'
   }
 };
 export var LANG = 'es';

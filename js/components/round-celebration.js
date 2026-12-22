@@ -1,5 +1,7 @@
 import { I18N, LANG } from '../i18n.js';
 import { createTextPlane } from '../core/canvas-text.js';
+import { profileValue } from '../profiles.js';
+import { placementDirection } from '../core/play-front.js';
 
 AFRAME.registerComponent('round-celebration', {
   init: function () {
@@ -76,11 +78,18 @@ AFRAME.registerComponent('round-celebration', {
     var cameraPosition = new THREE.Vector3();
     var forward = new THREE.Vector3();
     camera.getWorldPosition(cameraPosition);
-    camera.getWorldDirection(forward);
-    // Slightly below eye level (along the view's own up axis): the HUD
+    if (profileValue('postureRecenterEnabled')) {
+      // Care: in front of the rig's front (play-front.js), upright,
+      // facing the player, wherever the gaze is.
+      placementDirection(camera, forward);
+      this.group.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(-forward.x, -forward.z));
+    } else {
+      camera.getWorldDirection(forward);
+      camera.getWorldQuaternion(this.group.quaternion);
+    }
+    // Slightly below eye level (along the panel's own up axis): the HUD
     // card above grows downward with the round's bonus breakdown, and a
     // banner at eye level overlapped it from round 5 on.
-    camera.getWorldQuaternion(this.group.quaternion);
     var up = new THREE.Vector3(0, 1, 0).applyQuaternion(this.group.quaternion);
     this.group.position.copy(cameraPosition)
       .addScaledVector(forward, 1.8)

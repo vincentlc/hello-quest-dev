@@ -72,8 +72,13 @@ When to stop and adjust:
   stops (`advanceMode: 'fade'`) with the near layer; if fps drop, go back
   to 4K photos first, then fewer trees.
 
-**Current: PR 3 (branch created, stage 5 to do).** PR 2 merged (#19);
-headset test A (10 min seated) still to report. Chosen in PR 2 with Vincent: ice snowflake
+**Current: PR 3, stage 5 done in the browser; headset test B (10 min
+lying down) to do.** PR 2 merged (#19); headset test A (10 min seated)
+still to report. Chosen in PR 3 with Vincent: Care only (Play keeps its
+real height and facing); the head must stay still 2 s (5 degrees of
+tolerance, a starting point, may need longer); B during a round keeps the
+snowmen where they are; R on desktop does what B does, for tests (look up
+with the mouse, then R, acts like lying down). Chosen in PR 2 with Vincent: ice snowflake
 reticle (open ring, pointed tips, about 5 degrees), one throw every 0.75 s,
 no throw sound for the automatic throw, no pile stacking in Care.
 
@@ -168,6 +173,11 @@ numbers:
 11. **The automatic throw is perfectly precise:** every ball lands on the
    same spot. Anything that reacts to "same spot" (pile stacking, decals)
    behaves very differently from hand throws; check it under auto-throw.
+
+12. **In VR the head pose sits on the three.js camera** (`scene.camera`,
+   inside the camera entity), not on the entity. To know where the head
+   points relative to the posture rig, read world matrices (rig inverse
+   times camera), as `posture-rig.js` does, never the entity's rotation.
 
 ## Environment facts
 
