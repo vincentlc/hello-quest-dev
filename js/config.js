@@ -14,6 +14,18 @@ export var CONFIG = {
   autoThrowEnabled: false,      // head aim + automatic throw (Care only)
   startFlakeEnabled: false,     // start with the big flake instead of the panel (Care only)
   endlessRounds: false,         // after the last round, back to round 1 with no end screen
+  postureRecenterEnabled: false, // posture recenter, front fixed by the rig (Care only)
+
+  // Posture recenter (stage 5, js/components/posture-rig.js). Active only
+  // in profiles with postureRecenterEnabled.
+  postureEyeHeight: 1.3,        // meters; eyes placed here after a recenter
+  postureStillSeconds: 2,       // the head must stay still this long
+  postureStillToleranceDeg: 5,  // a larger head move restarts the wait
+  postureSeatedMaxPitchDeg: 15, // gaze this close to horizontal = seated: turn left/right only
+  postureDriftAngleDeg: 35,     // before the game, a gaze farther than this from the front...
+  postureDriftHoldSeconds: 1,   // ...for this long recenters again
+  postureMessageDistance: 1.2,  // meters, "look straight ahead" text in front of the eyes
+  postureMessageFadeSeconds: 0.3,
 
   // Head aim and automatic throw (stage 3, js/components/head-aim.js).
   // Active only in profiles with autoThrowEnabled.
@@ -50,7 +62,6 @@ export var CONFIG = {
   startFlakeHitTurnDeg: 30,     // the flake turns this much on each hit
   startFlakeLeaveScale: 1.5,    // grows to this while fading out
   startFlakeLeaveSeconds: 0.8,
-  startFlakeVRPlaceDelayMs: 600, // wait for the head pose before placing it again
 
   // Desktop keyboard turning
   desktopTurnSpeedDegPerSec: 90,

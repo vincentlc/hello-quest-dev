@@ -93,14 +93,19 @@
          anywhere: see js/components/controller-aim.js for why that alone
          isn't enough to keep the beam off, and for the pointing-direction
          fix it also carries. -->
-    <a-entity id="leftHand" meta-touch-controls="hand: left" controller-aim
-              trajectory-preview="source: hand"></a-entity>
-    <a-entity id="rightHand" meta-touch-controls="hand: right" controller-aim
-              trajectory-preview="source: hand"></a-entity>
+    <!-- Stage 5: camera and hands live in a rig that posture-rig turns so
+         the player's gaze becomes the front, seated or lying down
+         (js/components/posture-rig.js). -->
+    <a-entity id="rig" posture-rig>
+      <a-entity id="leftHand" meta-touch-controls="hand: left" controller-aim
+                trajectory-preview="source: hand"></a-entity>
+      <a-entity id="rightHand" meta-touch-controls="hand: right" controller-aim
+                trajectory-preview="source: hand"></a-entity>
 
-    <a-entity camera position="0 1.6 0" look-controls
-              wasd-controls="adEnabled: false" desktop-turn
-              trajectory-preview="source: desktop" wave-hud></a-entity>
+      <a-entity camera position="0 1.6 0" look-controls
+                wasd-controls="adEnabled: false" desktop-turn
+                trajectory-preview="source: desktop" wave-hud></a-entity>
+    </a-entity>
   </a-scene>
 
   <script type="module" src="js/main.js"></script>
