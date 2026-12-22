@@ -1,6 +1,6 @@
 # Progress: Copito snowball demo, therapeutic version
 
-Updated 2026-12-18. Read this file first in any new session, then
+Updated 2026-12-22. Read this file first in any new session, then
 `docs/GUIDELINES.md`. Keep this file short (status, next step, lessons):
 the full build log of steps 1 to 13 is archived, unchanged, in
 `docs/history/progress_steps_1-13.md`. Read it only when touching an area it
@@ -22,6 +22,12 @@ documents (sky, ground and fog, the glTF snowman placement, waves, sound).
   only Vincent validates and merges into `main`.
 - 2026-12-17: hands-free walk plan adopted (stages 1 to 8 below): head aim
   with automatic throw, stops, short walks, counter that only adds.
+- 2026-12-22: hybrid backdrop chosen for the walk: the CC0 360 photo stays
+  far and still, and a near 3D layer moves during the walk (falling snow,
+  sliding ground, mounds, snowy trees and rocks in the fog band at 5 to
+  8 m, steps and wind). 360 video dropped: no camera or snow to film, no
+  CC0 snow footage, YouTube cannot be used, and an uncontrolled moving
+  camera is riskier lying down. Old PR 4 split in two (stops, then walk).
 
 ## Old steps 1 to 13: final status
 
@@ -38,7 +44,7 @@ documents (sky, ground and fog, the glTF snowman placement, waves, sound).
 
 ## Hands-free walk: stages 1 to 8 (first Care version)
 
-These stages replace the order of steps 14 to 16. They are grouped in 5
+These stages replace the order of steps 14 to 16. They are grouped in 6
 PRs, one per headset test, one commit per stage inside each PR. Each PR
 starts from an up-to-date `main` with the previous PR merged; the game must
 work at the end of each stage. They land directly in Care (exception in
@@ -50,19 +56,24 @@ headset. Rules: `docs/GUIDELINES.md` v0.2. One AI session per PR.
 | 1 | `vincent/care-1-profiles` | 1, 2 | Care guidelines up to date; Care by default, switch to Play and back | Browser and headset |
 | 2 | `vincent/care-2-aim-throw` | 3, 4 | Snowflake outline, automatic throw, start without controllers, no end screen | **Headset A: 10 min seated** |
 | 3 | `vincent/care-3-posture` | 5 | Seated, reclined and lying down | **Headset B: 10 min lying down** |
-| 4 | `vincent/care-4-stops-walk` | 6, 7 | Stops, three sizes, mounds, walk a few meters between stops | **Headset C: motion sickness and 72 fps** |
-| 5 | `vincent/care-5-counter-tuning` | 8 | Counter and adjustments from the tests | **Headset D: 20 min lying down** |
+| 4 | `vincent/care-4-stops` | 6 | Stops table, three sizes, mounds, fade between stops, backdrop turned a little at each stop | **Headset C: full loop, nothing hidden, 72 fps with 6 snowmen** |
+| 5 | `vincent/care-5-walk` | 7 | 3 m walk with the near layer (snow, trees and rocks in the fog, steps, wind), 8K photos if memory allows, `advanceMode` glide or fade | **Headset D: motion sickness and 72 fps** |
+| 6 | `vincent/care-6-counter-tuning` | 8 | Counter and adjustments from the tests | **Headset E: 20 min lying down** |
 
-Later Care work keeps the same pattern (`vincent/care-6-<topic>`, ...).
+Later Care work keeps the same pattern (`vincent/care-7-<topic>`, ...).
+Alan can prepare in parallel, no code: Poly Haven 8K versions of the 3
+skies, CC0 snowy pines and rocks (Quaternius, OpenGameArt), a soft wind
+sound; all listed in `ASSETS.md`.
 
 When to stop and adjust:
 - After A and B: if throwing with the head does not entertain for 10 min or
   tires the neck, adjust before PR 4 (slower rhythm, or dwell select).
-- After C: if motion sickness is above 2 out of 10, keep the fade between
-  stops instead of walking.
+- After D: if motion sickness is above 2 out of 10, keep the fade between
+  stops (`advanceMode: 'fade'`) with the near layer; if fps drop, go back
+  to 4K photos first, then fewer trees.
 
-**Current: PR 2 (stages 3 and 4 done, in review).** Next: headset test A
-(10 min seated), then PR 3. Chosen in PR 2 with Vincent: ice snowflake
+**Current: PR 3 (branch created, stage 5 to do).** PR 2 merged (#19);
+headset test A (10 min seated) still to report. Chosen in PR 2 with Vincent: ice snowflake
 reticle (open ring, pointed tips, about 5 degrees), one throw every 0.75 s,
 no throw sound for the automatic throw, no pile stacking in Care.
 
